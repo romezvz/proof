@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import {
+  artDistance,
+  customDayLabel,
+  artInteger,
+  formatDistance,
+  formatDuration,
+  integerError,
+  paceSeconds,
+  parseDistance,
+  parseTime,
+} from './activity';
+
+describe('activity', () => {
+  it('computes the handoff example: 10 km in 51:43 is 5:10/km', () => {
+    expect(formatDuration(paceSeconds(parseDistance('10')!, parseTime('51:43')!))).toBe('5:10');
+  });
+
+  it('accepts both decimal separators and rejects the rest', () => {
+    expect(parseDistance('10,5')).toBe(10.5);
+    expect(parseDistance('10.50')).toBe(10.5);
+    expect(parseDistance('0')).toBeNull();
+    expect(parseDistance('1,000.5')).toBeNull();
+    expect(parseDistance('10.123')).toBeNull();
+    expect(parseDistance('abc')).toBeNull();
+  });
+
+  it('formats distance with the language separator', () => {
+    expect(formatDistance(10, 'en')).toBe('10.00');
+    expect(formatDistance(10, 'es')).toBe('10,00');
+    expect(formatDistance(10, 'ca')).toBe('10,00');
+  });
+
+  it('writes artwork numbers alike in every language: decimal point, no grouping', () => {
+    expect(artDistance(10)).toBe('10.00');
+    expect(artDistance(21.0975)).toBe('21.10');
+    expect(artInteger(1234.4)).toBe('1234');
+  });
+
+  it('parses m:ss and h:mm:ss', () => {
+    expect(parseTime('51:43')).toBe(3103);
+    expect(parseTime('75:00')).toBe(4500);
+    expect(parseTime('1:02:05')).toBe(3725);
+    expect(parseTime('51:60')).toBeNull();
+    expect(parseTime('0:00')).toBeNull();
+    expect(parseTime('51')).toBeNull();
+  });
+
+  it('formats long durations with hours', () => {
+    expect(formatDuration(3725)).toBe('1:02:05');
+  });
+
+  it('treats empty optional values as valid', () => {
+    expect(integerError('')).toBeNull();
+    expect(integerError('98')).toBeNull();
+    expect(integerError('9.8')).toBe('integer');
+  });
+
+  it('writes a custom day text as a headline, keeping every letter', () => {
+    expect(customDayLabel('  Cursa   de la Mercè ', 'ca')).toBe('CURSA DE LA MERCÈ');
+    expect(customDayLabel('Maratón de Sevilla', 'es')).toBe('MARATÓN DE SEVILLA');
+    expect(customDayLabel('   ', 'en')).toBeNull();
+  });
+});

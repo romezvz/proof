@@ -1,0 +1,52 @@
+# proof.
+
+Editor web que convierte los datos de una carrera (distancia, tiempo, ritmo, desnivel…) en un diseño tipográfico y lo exporta como PNG transparente de 1080 × 1080, listo para superponerlo a una foto o una story.
+
+- **Despliegue:** Cloudflare Workers ([wrangler.jsonc](wrangler.jsonc)). Solo sirve archivos estáticos; todo ocurre en el navegador y no se guarda ningún dato de actividad.
+- **Documentación del proyecto** (decisiones, plantillas aprobadas, referencias de diseño): fuera de este repositorio, en la carpeta del proyecto de NOX.
+
+## Stack
+
+- Angular 22 con componentes standalone y signals, sin zone.js ni router: es una sola pantalla.
+- Se renderiza solo en el navegador. El idioma guardado se aplica al arrancar, sin que se vea antes el inglés.
+- Tailwind CSS 3.4 ([tailwind.config.js](tailwind.config.js)) con los plugins `forms` y `container-queries`.
+- Tests con Vitest.
+
+## Estructura
+
+- [src/app/editor/artwork.ts](src/app/editor/artwork.ts): **catálogo y composición del arte**, compartidos por la vista previa, el visor y la exportación.
+  - 9 plantillas en tres secciones, en este orden: Originals (O1–O3), Horizontal (01–03) y Square (01–03). Los identificadores internos (`o1-day-block`, `04-day-banner`…) no cambian aunque cambie el número visible.
+  - Cada plantilla está medida en los píxeles de su referencia: cuadrado de 1080 o tira de 1016 × 326 centrada en el cuadrado. El cuadrado se escala al canvas de destino, así que lo que se ve es lo que se exporta.
+  - Los textos se colocan por su tinta y su altura de mayúscula, y se reducen en bloque si no caben. Las filas se juntan cuando falta una métrica.
+  - Los números del arte usan siempre punto decimal, y el ritmo se escribe como 5’10”.
+  - Si la opacidad es menor de 100, el arte se dibuja opaco en una capa y la opacidad se aplica una vez, para que los solapes no sumen alfa.
+- [src/app/editor/export.ts](src/app/editor/export.ts): genera el PNG con canal alfa tras esperar a las fuentes. En móviles que pueden compartir archivos abre el menú de compartir del sistema; en el resto descarga `proof-AAAA-MM-DD-HHMMSS.png`.
+- [src/app/editor/editor.store.ts](src/app/editor/editor.store.ts): estado del editor. Arranca en O1 Day Block con 10 km, 55:00 y 10 m de desnivel como ejemplo. El día puede ser un día de la semana o un texto personalizado (por ejemplo el nombre de una carrera). Solo se guardan el tema y el idioma.
+- [src/app/editor/activity.ts](src/app/editor/activity.ts): validación y formato de los datos. La distancia admite `.` y `,` en cualquier idioma, con hasta 2 decimales. El tiempo va como `mm:ss` o `h:mm:ss`. El ritmo se calcula.
+- [src/app/core/i18n.ts](src/app/core/i18n.ts): textos en EN, ES y CA, incluidos los nombres de las plantillas.
+- `src/app/ui/`: cabecera, controles, selector de color, lienzo, barra de exportación, selector de plantillas y visor. Los dos últimos son `<dialog>` nativos: pantalla completa en móvil, modal en escritorio.
+- `public/templates/`: miniaturas del selector, exportadas por la propia app.
+
+## Convenciones
+
+- **Layout:** una sola estructura HTML, siempre de una pantalla de alto.
+  - Por debajo de 1024 px: columna de hasta 430 px con la cabecera, la vista previa compacta y la exportación fijas. Solo hacen scroll los controles.
+  - Desde 1024 px: panel de 440 px con scroll propio a la izquierda y vista previa cuadrada a la derecha.
+- **Tema:** clase `dark` en `<html>`, claro por defecto. Se guarda en `localStorage` (`proof-theme`) y un script de `index.html` lo aplica antes del primer pintado.
+- **Idioma:** EN por defecto. Se guarda en `localStorage` (`proof-lang`) y cambia al instante.
+- **Fuentes:** todas alojadas en `public/fonts` ([src/fonts.css](src/fonts.css)); la web no hace peticiones a terceros.
+  - Inter (variable, interfaz).
+  - Anybody con anchura 150 (700 y 900, arte) y 125 (700 y 800, texto pequeño de Originals).
+  - Material Symbols, solo con los iconos usados.
+- **Marca:** `public/assets/` tiene los dos wordmarks de la cabecera; `favicon.svg`, `apple-touch-icon.png` e `icon-192/512.png` son los iconos de la app.
+
+## Comandos
+
+```bash
+npm start          # desarrollo en http://localhost:4200
+npm run start:lan  # igual, accesible desde el móvil en la misma red (http://<IP-del-PC>:4200)
+npm run build      # build de producción en dist/proof/browser
+npm test           # tests unitarios (Vitest)
+npm run preview    # build + wrangler dev: como en Cloudflare, en http://localhost:8787
+npm run deploy     # build + wrangler deploy (pide sesión de Cloudflare)
+```

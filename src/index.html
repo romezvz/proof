@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>proof. — Proof of effort.</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="description" content="Turn your run into a typographic Story: enter distance and time, pick a template and export a transparent PNG." />
+    <meta name="theme-color" content="#FFFFFF" />
+    <script>
+      // Saved preferences (localStorage), applied before first paint. Defaults: light, English.
+      (function () {
+        try {
+          if (localStorage.getItem('proof-theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', '#121212');
+          }
+          var lang = localStorage.getItem('proof-lang');
+          if (lang === 'es' || lang === 'ca') document.documentElement.lang = lang;
+        } catch (e) {
+          // Storage unavailable (blocked or private mode): defaults apply.
+        }
+      })();
+    </script>
+    <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/anybody-wide-700-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/anybody-wide-900-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/material-symbols-outlined.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+  </head>
+  <body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-primary selection:text-light-on-primary dark:bg-dark-surface dark:text-dark-on-surface dark:selection:bg-dark-primary dark:selection:text-dark-on-primary">
+    <app-root></app-root>
+  </body>
+</html>

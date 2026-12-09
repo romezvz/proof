@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Copied from the Stitch export (shared <style> block); in the components layer so utilities can override it. */
+@layer components {
+  .material-symbols-outlined {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    line-height: 1 !important;
+    box-sizing: content-box;
+    overflow: hidden;
+    white-space: nowrap;
+    direction: ltr;
+    vertical-align: middle;
+  }
+
+  /* Transparency grid of the preview stage (Stitch .bg-checkerboard). Never exported. */
+  .bg-checkerboard {
+    background-color: #3a3a3a;
+    background-image: repeating-conic-gradient(#3a3a3a 0% 25%, #484848 0% 50%);
+    background-size: 16px 16px;
+  }
+
+  /* Focus ring repeated on every Stitch control. */
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary;
+  }
+
+  /* Stitch text input. */
+  .field {
+    @apply rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-divider dark:border-dark-divider text-light-on-surface dark:text-dark-on-surface font-body text-body-md focus:outline-none focus:border-light-divider dark:focus:border-dark-divider focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary;
+  }
+
+  .field-error {
+    @apply border-light-error dark:border-dark-error focus:border-light-error dark:focus:border-dark-error;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}

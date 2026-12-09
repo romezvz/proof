@@ -1,0 +1,248 @@
+@let t = i18n.t();
+
+<!-- 1. Activity -->
+<section aria-labelledby="section-activity" class="flex flex-col gap-md pt-md border-t border-light-divider dark:border-dark-divider lg:pt-0 lg:border-t-0">
+  <div class="flex items-center justify-between">
+    <h2 id="section-activity" class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">{{ t.activity }}</h2>
+    <span class="font-label text-label-sm text-light-text-secondary dark:text-dark-text-secondary">{{ t.sport }}</span>
+  </div>
+
+  <div class="grid grid-cols-2 gap-md">
+    <label class="flex flex-col gap-xs">
+      <span class="font-label text-label-sm text-light-text-secondary dark:text-dark-text-secondary">{{ t.distanceLabel }}</span>
+      <input
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        required
+        [value]="store.distanceText()"
+        (input)="input('distance', $event)"
+        (blur)="touch('distance')"
+        [attr.aria-invalid]="!!error('distance')"
+        aria-describedby="distance-error"
+        class="field min-h-[44px] w-full px-md tabular-nums"
+        [class.field-error]="!!error('distance')"
+      />
+      @if (error('distance'); as message) {
+        <span id="distance-error" class="font-label text-label-sm text-light-error dark:text-dark-error">{{ message }}</span>
+      }
+    </label>
+
+    <label class="flex flex-col gap-xs">
+      <span class="font-label text-label-sm text-light-text-secondary dark:text-dark-text-secondary">{{ t.timeLabel }}</span>
+      <input
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        required
+        placeholder="mm:ss"
+        [value]="store.timeText()"
+        (input)="input('time', $event)"
+        (blur)="touch('time')"
+        [attr.aria-invalid]="!!error('time')"
+        aria-describedby="time-error"
+        class="field min-h-[44px] w-full px-md tabular-nums"
+        [class.field-error]="!!error('time')"
+      />
+      @if (error('time'); as message) {
+        <span id="time-error" class="font-label text-label-sm text-light-error dark:text-dark-error">{{ message }}</span>
+      }
+    </label>
+  </div>
+
+  <div class="min-h-[44px] px-md rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-divider dark:border-dark-divider flex items-center justify-between" role="status" aria-live="polite">
+    <span class="font-label text-label-sm text-light-on-surface dark:text-dark-text-secondary">{{ t.paceCalc }}</span>
+    <span class="font-body text-body-md font-semibold text-light-on-surface dark:text-dark-on-surface tabular-nums">{{ store.pace() ?? '—' }} /km</span>
+  </div>
+
+  <!-- More stats (collapsed by default) -->
+  <div class="border border-light-divider dark:border-dark-divider rounded bg-light-surface dark:bg-dark-surface">
+    <button
+      type="button"
+      [attr.aria-expanded]="moreOpen()"
+      aria-controls="more-stats-panel"
+      (click)="moreOpen.set(!moreOpen())"
+      class="min-h-[44px] w-full px-md flex items-center justify-between text-left font-label text-label-md text-light-on-surface dark:text-dark-on-surface rounded focus-ring"
+    >
+      <span>{{ t.moreStats }}</span>
+      <span class="material-symbols-outlined text-[18px] text-light-text-secondary dark:text-dark-text-secondary" aria-hidden="true">{{ moreOpen() ? 'expand_less' : 'expand_more' }}</span>
+    </button>
+    <div id="more-stats-panel" [hidden]="!moreOpen()" class="px-md pb-md pt-sm border-t border-light-divider dark:border-dark-divider flex flex-col gap-md">
+      <label class="flex flex-col gap-xs">
+        <span class="font-label text-label-sm text-light-text-secondary dark:text-dark-text-secondary">{{ t.weekdayLabel }}</span>
+        <select (change)="setWeekday($event)" class="field min-h-[44px] w-full px-md">
+          @for (day of weekdays(); track $index) {
+            <option [value]="$index" [selected]="$index === store.weekday()">{{ day }}</option>
+          }
+          <option [value]="customDay" [selected]="store.weekday() === customDay">{{ t.customDay }}</option>
+        </select>
+      </label>
+      @if (store.weekday() === customDay) {
+        <label class="flex flex-col gap-xs">
+          <span class="font-label text-label-sm text-light-text-secondary dark:text-dark-text-secondary">{{ t.customDayLabel }}</span>
+          <input
+            type="text"
+            autocomplete="off"
+            [attr.maxlength]="customDayMax"
+            [placeholder]="t.customDayPlaceholder"
+            [value]="store.customDayText()"
+            (input)="setCustomDay($event)"
+            class="field min-h-[44px] w-full px-md"
+          />
+        </label>
+      }
+      <div class="grid grid-cols-3 gap-sm">
+        @for (f of [
+          { key: 'elev', label: t.elevLabel, value: store.elevText() },
+          { key: 'cal', label: t.calLabel, value: store.calText() },
+          { key: 'maxElev', label: t.maxElevLabel, value: store.maxElevText() }
+        ]; track f.key) {
+          @let key = $any(f.key);
+          <label class="flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-light-text-secondary dark:text-dark-text-secondary">{{ f.label }}</span>
+            <input
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="—"
+              [value]="f.value"
+              (input)="input(key, $event)"
+              (blur)="touch(key)"
+              [attr.aria-invalid]="!!error(key)"
+              [attr.aria-describedby]="f.key + '-error'"
+              class="field min-h-[44px] w-full px-sm tabular-nums"
+              [class.field-error]="!!error(key)"
+            />
+          </label>
+        }
+      </div>
+      @for (key of ['elev', 'cal', 'maxElev']; track key) {
+        @if (error($any(key)); as message) {
+          <span [id]="key + '-error'" class="-mt-sm font-label text-label-sm text-light-error dark:text-dark-error">{{ message }}</span>
+        }
+      }
+    </div>
+  </div>
+</section>
+
+<!-- 2. Template: current template card; the whole card opens the gallery -->
+<section aria-labelledby="section-template" class="flex flex-col gap-md pt-md border-t border-light-divider dark:border-dark-divider">
+  @let info = current();
+  <div class="flex items-center justify-between">
+    <h2 id="section-template" class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">{{ t.template }}</h2>
+    <span class="font-caption text-caption-xs text-light-text-secondary dark:text-dark-text-secondary">{{ t.groups[info.group] }}</span>
+  </div>
+  <button
+    type="button"
+    (click)="changeTemplate.emit()"
+    [attr.aria-label]="t.changeTemplate + ': ' + t.templates[info.id]"
+    aria-haspopup="dialog"
+    class="group w-full p-sm rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-divider dark:border-dark-divider flex items-center justify-between gap-md text-left focus-ring"
+  >
+    <span class="flex items-center gap-md min-w-0 flex-1">
+      <span class="w-16 h-16 shrink-0 rounded-sm bg-backdrop-dark p-1 flex items-center justify-center overflow-hidden select-none">
+        <img [src]="thumb(info.id)" alt="" draggable="false" class="block max-w-full max-h-full w-auto h-auto object-contain" />
+      </span>
+      <span class="flex flex-col min-w-0">
+        <span class="font-label text-label-md font-semibold text-light-on-surface dark:text-dark-on-surface leading-tight">{{ t.templates[info.id] }}</span>
+        <span class="font-caption text-caption-xs text-light-text-secondary dark:text-dark-text-secondary">{{ info.labeled ? t.labeledTag : t.unlabeledTag }} · {{ t.templateCount.replace('{n}', count) }}</span>
+      </span>
+    </span>
+    <span class="min-h-[44px] px-md shrink-0 whitespace-nowrap rounded bg-light-surface dark:bg-dark-surface border border-light-divider dark:border-dark-divider text-light-on-surface dark:text-dark-on-surface font-label text-label-sm font-semibold inline-flex items-center group-hover:opacity-80">{{ t.changeTemplate }}</span>
+  </button>
+</section>
+
+<!-- 3. Style -->
+<section aria-labelledby="section-style" class="flex flex-col gap-lg lg:gap-md pt-md border-t border-light-divider dark:border-dark-divider">
+  <h2 id="section-style" class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">{{ t.style }}</h2>
+
+  <div class="flex flex-col gap-sm">
+    <span id="artwork-color-label" class="font-label text-label-sm text-light-text-secondary dark:text-dark-text-secondary">{{ t.artworkColor }}</span>
+    <div class="flex items-center justify-between gap-sm" role="radiogroup" aria-labelledby="artwork-color-label">
+      @for (preset of presets; track preset.id) {
+        @let active = store.colorChoice() === preset.id;
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="active"
+          [attr.aria-label]="t[preset.id]"
+          [title]="t[preset.id]"
+          (click)="store.colorChoice.set(preset.id)"
+          class="w-11 h-11 rounded-full flex items-center justify-center focus-ring"
+          [class]="active ? 'ring-2 ring-light-primary dark:ring-dark-primary' : ''"
+        >
+          <span class="w-9 h-9 rounded-full border border-light-divider dark:border-dark-divider" [style.background-color]="preset.hex"></span>
+        </button>
+      }
+      @let custom = store.colorChoice() === 'custom';
+      <button
+        type="button"
+        role="radio"
+        [attr.aria-checked]="custom"
+        [attr.aria-expanded]="custom"
+        aria-controls="custom-picker-panel"
+        [attr.aria-label]="t.customColor"
+        [title]="t.customColor"
+        (click)="pickCustom()"
+        class="w-11 h-11 rounded-full flex items-center justify-center focus-ring"
+        [class]="custom ? 'ring-2 ring-light-primary dark:ring-dark-primary' : ''"
+      >
+        <span
+          class="w-9 h-9 rounded-full border border-light-divider dark:border-dark-divider flex items-center justify-center"
+          [class]="custom ? '' : 'bg-light-surface-secondary dark:bg-dark-surface-secondary text-light-on-surface dark:text-dark-on-surface'"
+          [style.background-color]="custom ? store.customColor() : null"
+          [style.color]="custom ? contrast() : null"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+        </span>
+      </button>
+    </div>
+
+    @if (custom) {
+      <app-color-picker id="custom-picker-panel" class="p-sm rounded border border-light-divider dark:border-dark-divider bg-light-surface-secondary dark:bg-dark-surface-secondary" />
+    }
+  </div>
+
+  <div class="flex flex-col gap-xs">
+    <div class="flex items-center justify-between">
+      <label for="opacity-slider" class="font-label text-label-sm text-light-text-secondary dark:text-dark-text-secondary">{{ t.opacityLabel }}</label>
+      <span class="font-label text-label-sm font-semibold text-light-on-surface dark:text-dark-on-surface tabular-nums">{{ store.opacity() }}%</span>
+    </div>
+    <input
+      id="opacity-slider"
+      type="range"
+      min="0"
+      max="100"
+      [value]="store.opacity()"
+      (input)="setOpacity($event)"
+      [attr.aria-valuetext]="store.opacity() + '%'"
+      aria-describedby="opacity-zero"
+      class="w-full h-2 rounded-lg appearance-none cursor-pointer bg-light-divider dark:bg-dark-divider accent-light-primary dark:accent-dark-primary focus-ring"
+    />
+    <p id="opacity-zero" role="status" class="font-label text-label-sm text-light-error dark:text-dark-error">
+      @if (store.opacity() === 0) {
+        {{ t.opacityZero }}
+      }
+    </p>
+  </div>
+
+  <div class="flex flex-col divide-y divide-light-divider dark:divide-dark-divider">
+    @for (s of switches(); track s.metric) {
+      @let on = store.visible()[s.metric];
+      <div class="min-h-[44px] flex items-center justify-between py-sm lg:py-xs">
+        <span class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" [id]="'switch-' + s.metric">{{ s.label }}</span>
+        <button
+          type="button"
+          role="switch"
+          [attr.aria-checked]="on"
+          [attr.aria-labelledby]="'switch-' + s.metric"
+          (click)="store.toggle(s.metric)"
+          class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-state-change ease-state-change focus-ring"
+          [class]="on ? 'bg-light-primary dark:bg-dark-primary' : 'bg-light-divider dark:bg-dark-divider'"
+        >
+          <span class="inline-block h-4 w-4 rounded-full bg-light-on-primary dark:bg-dark-on-primary transition-transform duration-state-change ease-state-change" [class]="on ? 'translate-x-6' : 'translate-x-1'"></span>
+        </button>
+      </div>
+    }
+  </div>
+</section>
