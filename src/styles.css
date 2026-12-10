@@ -5,11 +5,20 @@
 /* Copied from the Stitch export (shared <style> block); in the components layer so utilities can override it. */
 @layer components {
   /*
-   * Mobile live preview: as wide as the column (up to 430 px minus its 24 px margins), but never
-   * taller than 34 % of the viewport, so the controls keep room on short phones.
+   * Mobile and tablet (< 1024 px) live preview. The pane takes whatever height the controls leave
+   * free, but never less than the minimum (34 % of the screen, as wide as the column allows), so
+   * on short phones the controls scroll and on tall screens the canvas grows instead of leaving a
+   * gap. The canvas is the largest square that fits the pane, up to 560 px: the width of the controls
+   * column, so its edges line up with the fields and the export button.
    */
+  .preview-pane {
+    flex: 1 1 0%;
+    min-height: calc(clamp(72px, min(calc(100vw - 32px), 34dvh), 382px) + 16px);
+    container-type: size;
+  }
   .preview-size {
-    height: clamp(72px, min(calc(min(100vw, 430px) - 48px), 34dvh), 382px);
+    width: min(100cqw, 100cqh, 560px);
+    height: min(100cqw, 100cqh, 560px);
   }
 
   .material-symbols-outlined {

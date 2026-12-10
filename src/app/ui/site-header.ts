@@ -12,7 +12,7 @@ const FOCUS_RING =
   host: {
     role: 'banner',
     class:
-      'sticky top-0 z-20 shrink-0 bg-light-surface dark:bg-dark-surface border-b border-light-divider dark:border-dark-divider px-lg py-md lg:px-xl flex items-center justify-between gap-sm lg:gap-lg',
+      'sticky top-0 z-20 shrink-0 bg-light-surface dark:bg-dark-surface border-b border-light-divider dark:border-dark-divider px-[max(16px,calc((100%-560px)/2))] py-md lg:px-xl flex items-center justify-between gap-sm lg:gap-lg',
     '(document:click)': 'onDocumentClick($event)',
     '(document:keydown.escape)': 'closeMenu(true)',
   },

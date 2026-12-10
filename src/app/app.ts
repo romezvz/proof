@@ -11,8 +11,9 @@ import { TemplatePicker } from './ui/template-picker';
 
 /**
  * The editor: one DOM for both layouts, always one viewport high.
- * Mobile (< 1024 px): header, square preview (column-wide, at most 34 % of the screen height) and export bar stay on screen; only the
- * controls scroll between them. Desktop: controls column with its own scroll and pinned export
+ * Mobile and tablet (< 1024 px): full width, with header, controls and export bar in a centred
+ * column of up to 560 px. The square preview takes the height the controls leave free (at least
+ * 34 % of the screen); when they do not fit, only the controls scroll. Desktop: controls column with its own scroll and pinned export
  * bar on the left, large square preview on the right (Stitch desktop_editor_*_1440_px).
  */
 @Component({
@@ -20,7 +21,7 @@ import { TemplatePicker } from './ui/template-picker';
   imports: [SiteHeader, ArtworkCanvas, EditorControls, ExportBar, ExpandedPreview, TemplatePicker],
   host: {
     class:
-      'h-[100dvh] flex flex-col overflow-hidden max-w-[430px] mx-auto bg-light-surface dark:bg-dark-surface lg:max-w-none',
+      'h-[100dvh] flex flex-col overflow-hidden bg-light-surface dark:bg-dark-surface',
   },
   template: `
     @let t = i18n.t();
@@ -30,7 +31,7 @@ import { TemplatePicker } from './ui/template-picker';
       <!-- Live square preview: compact on mobile, viewport-fitted on desktop. The art opens the viewer too. -->
       <section
         [attr.aria-label]="t.livePreview"
-        class="shrink-0 px-lg py-sm [@media(max-height:560px)]:py-xs border-b border-light-divider dark:border-dark-divider lg:relative lg:col-start-2 lg:row-start-1 lg:min-h-0 lg:p-xl lg:border-b-0 lg:bg-light-surface-secondary lg:dark:bg-dark-surface-secondary lg:flex lg:items-center lg:justify-center"
+        class="preview-pane flex items-center justify-center px-lg py-sm border-b border-light-divider dark:border-dark-divider lg:relative lg:col-start-2 lg:row-start-1 lg:min-h-0 lg:[container-type:normal] lg:p-xl lg:border-b-0 lg:bg-light-surface-secondary lg:dark:bg-dark-surface-secondary lg:flex lg:items-center lg:justify-center"
       >
         <!-- Mobile: the canvas fills the column and the expand button sits on its corner. -->
         <div class="relative w-fit mx-auto flex items-center justify-center lg:static lg:w-full lg:h-full">
@@ -60,12 +61,12 @@ import { TemplatePicker } from './ui/template-picker';
       </section>
 
       <!-- Controls: the only scrolling area on mobile; a scrolling column on desktop -->
-      <aside class="flex-1 min-h-0 flex flex-col lg:col-start-1 lg:row-start-1 lg:border-r lg:border-light-divider lg:dark:border-dark-divider">
-        <div #scroller class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-lg py-md lg:p-xl">
+      <aside class="flex-[0_1_auto] min-h-0 flex flex-col lg:col-start-1 lg:row-start-1 lg:border-r lg:border-light-divider lg:dark:border-dark-divider">
+        <div #scroller class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-[max(16px,calc((100%-560px)/2))] py-md lg:p-xl">
           <app-editor-controls (changeTemplate)="pickTemplate()" />
         </div>
         <!-- Mobile: a soft shadow instead of a rule, so a section divider scrolling under it never doubles up. -->
-        <app-export-bar class="shrink-0 relative bg-light-surface dark:bg-dark-surface shadow-[0_-10px_16px_-12px_rgba(0,0,0,0.18)] dark:shadow-[0_-10px_16px_-10px_rgba(0,0,0,0.7)] lg:shadow-none lg:border-t lg:border-light-divider lg:dark:border-dark-divider px-lg pt-md pb-[max(16px,env(safe-area-inset-bottom))] lg:px-xl lg:py-lg" />
+        <app-export-bar class="shrink-0 relative bg-light-surface dark:bg-dark-surface shadow-[0_-10px_16px_-12px_rgba(0,0,0,0.18)] dark:shadow-[0_-10px_16px_-10px_rgba(0,0,0,0.7)] lg:shadow-none lg:border-t lg:border-light-divider lg:dark:border-dark-divider px-[max(16px,calc((100%-560px)/2))] pt-md pb-[max(16px,env(safe-area-inset-bottom))] lg:px-xl lg:py-lg" />
       </aside>
     </main>
 
