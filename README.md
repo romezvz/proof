@@ -38,7 +38,10 @@ Editor web que convierte los datos de una carrera (distancia, tiempo, ritmo, des
   - Inter (variable, interfaz).
   - Anybody con anchura 150 (700 y 900, arte) y 125 (700 y 800, texto pequeño de Originals).
   - Material Symbols, solo con los iconos usados.
-- **Marca:** `public/assets/` tiene los dos wordmarks de la cabecera; `favicon.svg`, `apple-touch-icon.png` e `icon-192/512.png` son los iconos de la app.
+- **Marca:** `public/assets/` tiene los dos wordmarks de la cabecera. Iconos: `favicon.svg`, `favicon.ico` (16, 32 y 48), `apple-touch-icon.png` y `public/icons/` (192 y 512, normales y maskable). `og-image.png` (1200 × 630) es la imagen al compartir.
+- **Miniaturas:** `public/templates/<id>.webp`, la exportación de referencia reducida a 480 px.
+- **PWA:** `manifest.webmanifest` + service worker de Angular ([ngsw-config.json](ngsw-config.json), solo en producción). Guarda la app, las fuentes y las miniaturas: se instala y funciona sin conexión. Una versión nueva se descarga en segundo plano y se usa al volver a abrir la app. Para probarla en local: `npm run preview` (con `npm start` no hay service worker).
+- **Cloudflare:** `/` sirve el editor y cualquier otra ruta desconocida devuelve `404.html` con estado 404. `public/_headers` pone HSTS y las cabeceras de seguridad, y deja en caché un año solo los archivos con hash. workers.dev no fuerza HTTPS: lo hace un script al principio de `index.html` y `404.html`. Con dominio propio en Cloudflare, activar «Always Use HTTPS». `robots.txt` y `sitemap.xml` apuntan a https://proof.romezvz.workers.dev; cambiarlos con el dominio (y el canonical y Open Graph de `index.html`).
 
 ## Comandos
 

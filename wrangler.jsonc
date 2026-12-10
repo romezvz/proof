@@ -4,8 +4,8 @@
   "compatibility_date": "2026-12-09",
   "assets": {
     "directory": "./dist/proof/browser",
-    // Single-page editor: unknown URLs open it.
-    "not_found_handling": "single-page-application"
+    // Single-page editor at /; any other unknown URL gets the 404 page (public/404.html) with status 404.
+    "not_found_handling": "404-page"
   },
   "workers_dev": true,
   "preview_urls": false

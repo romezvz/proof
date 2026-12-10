@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <script>
+      if (location.protocol === 'http:' && location.hostname !== 'localhost') location.replace('https:' + location.href.slice(5));
+    </script>
+    <title>Page not found — proof.</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <style>
+      /* Standalone page (served by Cloudflare with status 404): same colours, font and wordmark as the app. */
+      @font-face {
+        font-family: 'Inter';
+        font-weight: 400 900;
+        font-display: swap;
+        src: url(/fonts/inter-latin.woff2) format('woff2');
+      }
+      :root {
+        --bg: #ffffff;
+        --text: #171717;
+        --muted: #737373;
+        --divider: #e5e5e5;
+        --primary: #171717;
+        --on-primary: #ffffff;
+      }
+      .dark {
+        --bg: #121212;
+        --text: #f5f5f5;
+        --muted: #a3a3a3;
+        --divider: #353535;
+        --primary: #e8e5dc;
+        --on-primary: #171717;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; }
+      body {
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      header {
+        height: 68px;
+        padding: 0 24px;
+        display: flex;
+        align-items: center;
+        border-bottom: 1px solid var(--divider);
+      }
+      header img { height: 24px; width: auto; display: block; }
+      .inverted, .dark .regular { display: none; }
+      .dark .inverted { display: block; }
+      main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        padding: 48px 24px;
+        text-align: center;
+      }
+      .code { font-size: 72px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+      h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+      p { margin: 0; max-width: 340px; font-size: 15px; line-height: 1.5; color: var(--muted); }
+      a.button {
+        margin-top: 8px;
+        min-height: 48px;
+        padding: 0 24px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 8px;
+        background: var(--primary);
+        color: var(--on-primary);
+        font-size: 15px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      a.button:hover { opacity: 0.9; }
+      a.button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a href="/" aria-label="proof.">
+        <img class="regular" src="/assets/proof-wordmark.svg" alt="proof." width="66" height="24" />
+        <img class="inverted" src="/assets/proof-wordmark-inverted.svg" alt="proof." width="66" height="24" />
+      </a>
+    </header>
+    <main>
+      <div class="code" aria-hidden="true">404</div>
+      <h1 id="title">Page not found</h1>
+      <p id="text">This address doesn’t exist. Your editor is one tap away.</p>
+      <a class="button" id="back" href="/">Back to the editor</a>
+    </main>
+    <script>
+      // Same saved preferences as the app (localStorage): theme and language.
+      (function () {
+        var copy = {
+          es: ['Página no encontrada', 'Esta dirección no existe. El editor está a un toque.', 'Volver al editor', 'Página no encontrada — proof.'],
+          ca: ['Pàgina no trobada', 'Aquesta adreça no existeix. L’editor és a un toc.', 'Torna a l’editor', 'Pàgina no trobada — proof.'],
+        };
+        try {
+          if (localStorage.getItem('proof-theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', '#121212');
+          }
+          var lang = localStorage.getItem('proof-lang');
+          var t = copy[lang];
+          if (t) {
+            document.documentElement.lang = lang;
+            document.getElementById('title').textContent = t[0];
+            document.getElementById('text').textContent = t[1];
+            document.getElementById('back').textContent = t[2];
+            document.title = t[3];
+          }
+        } catch (e) {
+          // Storage unavailable: English and light theme.
+        }
+      })();
+    </script>
+  </body>
+</html>

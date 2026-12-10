@@ -2,11 +2,26 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <script>
+      // workers.dev cannot force HTTPS at the edge: send plain-http visits to https before anything loads.
+      if (location.protocol === 'http:' && location.hostname !== 'localhost') location.replace('https:' + location.href.slice(5));
+    </script>
     <title>proof. — Proof of effort.</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="description" content="Turn your run into a typographic Story: enter distance and time, pick a template and export a transparent PNG." />
     <meta name="theme-color" content="#FFFFFF" />
+    <link rel="canonical" href="https://proof.romezvz.workers.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="proof." />
+    <meta property="og:url" content="https://proof.romezvz.workers.dev/" />
+    <meta property="og:title" content="proof. — Proof of effort." />
+    <meta property="og:description" content="Turn your run into a typographic Story: enter distance and time, pick a template and export a transparent PNG." />
+    <meta property="og:image" content="https://proof.romezvz.workers.dev/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="proof. wordmark next to a sample artwork: Wednesday, 10.00 km, 5’10”." />
+    <meta name="twitter:card" content="summary_large_image" />
     <script>
       // Saved preferences (localStorage), applied before first paint. Defaults: light, English.
       (function () {
@@ -26,9 +41,13 @@
     <link rel="preload" href="/fonts/anybody-wide-700-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/anybody-wide-900-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/material-symbols-outlined.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="proof." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   </head>
   <body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-primary selection:text-light-on-primary dark:bg-dark-surface dark:text-dark-on-surface dark:selection:bg-dark-primary dark:selection:text-dark-on-primary">
     <app-root></app-root>

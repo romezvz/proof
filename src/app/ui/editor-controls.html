@@ -135,13 +135,12 @@
   <button
     type="button"
     (click)="changeTemplate.emit()"
-    [attr.aria-label]="t.changeTemplate + ': ' + t.templates[info.id]"
     aria-haspopup="dialog"
     class="group w-full p-sm rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-divider dark:border-dark-divider flex items-center justify-between gap-md text-left focus-ring"
   >
     <span class="flex items-center gap-md min-w-0 flex-1">
       <span class="w-16 h-16 shrink-0 rounded-sm bg-backdrop-dark p-1 flex items-center justify-center overflow-hidden select-none">
-        <img [src]="thumb(info.id)" alt="" draggable="false" class="block max-w-full max-h-full w-auto h-auto object-contain" />
+        <img [src]="thumb(info.id)" alt="" width="480" height="480" fetchpriority="high" draggable="false" class="block max-w-full max-h-full w-auto h-auto object-contain" />
       </span>
       <span class="min-w-0 font-label text-label-md font-semibold text-light-on-surface dark:text-dark-on-surface leading-tight">{{ t.templates[info.id] }}</span>
     </span>
@@ -176,8 +175,7 @@
         type="button"
         role="radio"
         [attr.aria-checked]="custom"
-        [attr.aria-expanded]="custom"
-        aria-controls="custom-picker-panel"
+        [attr.aria-controls]="custom ? 'custom-picker-panel' : null"
         [attr.aria-label]="t.customColor"
         [title]="t.customColor"
         (click)="pickCustom()"
@@ -214,7 +212,7 @@
       (input)="setOpacity($event)"
       [attr.aria-valuetext]="store.opacity() + '%'"
       aria-describedby="opacity-zero"
-      class="w-full h-2 rounded-lg appearance-none cursor-pointer bg-light-divider dark:bg-dark-divider accent-light-primary dark:accent-dark-primary focus-ring"
+      class="w-full h-6 py-2 bg-clip-content rounded-full appearance-none cursor-pointer bg-light-divider dark:bg-dark-divider accent-light-primary dark:accent-dark-primary focus-ring"
     />
     <p id="opacity-zero" role="status" class="font-label text-label-sm text-light-error dark:text-dark-error">
       @if (store.opacity() === 0) {

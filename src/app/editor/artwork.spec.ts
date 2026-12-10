@@ -28,7 +28,7 @@ describe('template catalogue', () => {
 
   it('uses the reference file names as stable ids for the local thumbnails', () => {
     expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(TEMPLATES.length);
-    expect(templateThumb('04-horizontal-timing-bar')).toBe('/templates/04-horizontal-timing-bar.png');
+    expect(templateThumb('04-horizontal-timing-bar')).toBe('/templates/04-horizontal-timing-bar.webp');
   });
 });
 

@@ -53,8 +53,8 @@ export const DEFAULT_TEMPLATE: TemplateId = 'o1-day-block';
 
 export const templateInfo = (id: TemplateId): TemplateInfo => TEMPLATES.find((t) => t.id === id)!;
 
-/** Local copy of the reference PNG, used as the template thumbnail. */
-export const templateThumb = (id: TemplateId): string => `/templates/${id}.png`;
+/** Template thumbnail: the reference export scaled to 480 px, as WebP. */
+export const templateThumb = (id: TemplateId): string => `/templates/${id}.webp`;
 
 export const EXPORT_SIZE = 1080;
 

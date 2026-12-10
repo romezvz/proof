@@ -10,6 +10,7 @@ const FOCUS_RING =
 @Component({
   selector: 'app-site-header',
   host: {
+    role: 'banner',
     class:
       'sticky top-0 z-20 shrink-0 bg-light-surface dark:bg-dark-surface border-b border-light-divider dark:border-dark-divider px-lg py-md lg:px-xl flex items-center justify-between gap-sm lg:gap-lg',
     '(document:click)': 'onDocumentClick($event)',
@@ -17,8 +18,10 @@ const FOCUS_RING =
   },
   template: `
     <div class="flex items-center gap-md">
-      <img src="/assets/proof-wordmark.svg" alt="proof." width="66" height="24" class="h-6 w-auto block dark:hidden" />
-      <img src="/assets/proof-wordmark-inverted.svg" alt="proof." width="66" height="24" class="h-6 w-auto hidden dark:block" />
+      <h1 class="m-0 leading-none">
+        <img src="/assets/proof-wordmark.svg" alt="proof." width="66" height="24" class="h-6 w-auto block dark:hidden" />
+        <img src="/assets/proof-wordmark-inverted.svg" alt="proof." width="66" height="24" class="h-6 w-auto hidden dark:block" />
+      </h1>
       <span class="hidden lg:inline font-label text-label-sm text-light-text-secondary dark:text-dark-text-secondary border-l border-light-divider dark:border-dark-divider pl-md">{{ i18n.t().tagline }}</span>
     </div>
 
