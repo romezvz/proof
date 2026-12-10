@@ -4,6 +4,14 @@
 
 /* Copied from the Stitch export (shared <style> block); in the components layer so utilities can override it. */
 @layer components {
+  /*
+   * Mobile live preview: as wide as the column (up to 430 px minus its 24 px margins), but never
+   * taller than 34 % of the viewport, so the controls keep room on short phones.
+   */
+  .preview-size {
+    height: clamp(72px, min(calc(min(100vw, 430px) - 48px), 34dvh), 382px);
+  }
+
   .material-symbols-outlined {
     display: inline-block;
     width: 1em;

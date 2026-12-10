@@ -2,7 +2,7 @@ import { Component, computed, inject, output, signal } from '@angular/core';
 import { LanguageService } from '../core/language.service';
 import { WEEKDAYS } from '../core/i18n';
 import { CUSTOM_DAY, CUSTOM_DAY_MAX, EditorStore, Metric, OptionalMetric, PRESETS } from '../editor/editor.store';
-import { TEMPLATES, templateInfo, templateThumb } from '../editor/artwork';
+import { templateInfo, templateThumb } from '../editor/artwork';
 import { ColorPicker } from './color-picker';
 
 type Field = 'distance' | 'time' | OptionalMetric;
@@ -19,7 +19,6 @@ export class EditorControls {
   protected readonly i18n = inject(LanguageService);
   protected readonly presets = PRESETS;
   protected readonly thumb = templateThumb;
-  protected readonly count = String(TEMPLATES.length);
   protected readonly current = computed(() => templateInfo(this.store.template()));
   /** The template card asks the page to open the gallery. */
   readonly changeTemplate = output<void>();

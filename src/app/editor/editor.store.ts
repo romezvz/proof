@@ -58,14 +58,14 @@ export class EditorStore {
   private readonly i18n = inject(LanguageService);
 
   // Activity (raw text as typed, so a half-typed value is never rewritten under the cursor).
-  // Starts filled with an example the user edits: 10 km, 55:00, 10 m of elevation (Jose, 2026-12-09).
+  // Starts filled with an example the user edits: 10 km and 55:00 (Jose, 2026-12-10).
   readonly distanceText = signal(formatDistance(10, this.i18n.lang()));
   readonly timeText = signal('55:00');
   /** 0–6 as Date.getDay(), or CUSTOM_DAY: the user's own text replaces the weekday. */
   readonly weekday = signal(new Date().getDay());
   /** Free text for the day slot (a race name, «CURSA DE LA MERCÈ»…), used when weekday is CUSTOM_DAY. */
   readonly customDayText = signal('');
-  readonly elevText = signal('10');
+  readonly elevText = signal('');
   readonly calText = signal('');
   readonly maxElevText = signal('');
 

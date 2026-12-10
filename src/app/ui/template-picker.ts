@@ -23,10 +23,7 @@ import { TEMPLATES, TemplateGroup, TemplateId, templateThumb } from '../editor/a
       @if (open()) {
         <div class="flex h-full flex-col">
           <header class="shrink-0 px-lg py-md lg:px-xl lg:py-lg border-b border-light-divider dark:border-dark-divider flex items-center justify-between gap-sm lg:gap-md">
-            <div class="flex flex-col min-w-0">
-              <h2 id="template-picker-title" class="font-title text-title-sm lg:text-headline-md text-light-on-surface dark:text-dark-on-surface">{{ t.chooseTemplate }}</h2>
-              <span class="font-caption text-caption-xs lg:font-label lg:text-label-sm text-light-text-secondary dark:text-dark-text-secondary">{{ t.pickerSubtitle.replace('{n}', count) }}</span>
-            </div>
+            <h2 id="template-picker-title" class="font-title text-title-sm lg:text-headline-md text-light-on-surface dark:text-dark-on-surface">{{ t.chooseTemplate }}</h2>
             <button
               type="button"
               (click)="close()"
@@ -40,10 +37,7 @@ import { TEMPLATES, TemplateGroup, TemplateId, templateThumb } from '../editor/a
           <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-lg py-md lg:px-xl lg:py-lg flex flex-col gap-xl">
             @for (g of groups(); track g.key) {
               <section class="flex flex-col gap-sm" [attr.aria-labelledby]="'group-' + g.key">
-                <div class="flex items-center justify-between">
-                  <h3 [id]="'group-' + g.key" class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">{{ t.groups[g.key] }}</h3>
-                  <span class="font-caption text-caption-xs text-light-text-secondary dark:text-dark-text-secondary">{{ g.items.length }}</span>
-                </div>
+                <h3 [id]="'group-' + g.key" class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">{{ t.groups[g.key] }}</h3>
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-sm lg:gap-md">
                   @for (tpl of g.items; track tpl.id) {
                     @let active = store.template() === tpl.id;
@@ -94,7 +88,6 @@ export class TemplatePicker {
 
   protected readonly open = signal(false);
   protected readonly thumb = templateThumb;
-  protected readonly count = String(TEMPLATES.length);
   protected readonly groups = computed(() =>
     (['originals', 'horizontal', 'square'] as TemplateGroup[]).map((key) => ({
       key,

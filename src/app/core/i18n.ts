@@ -47,10 +47,6 @@ const en = {
   artworkTemplate: 'Artwork template',
   changeTemplate: 'Change template',
   chooseTemplate: 'Choose template',
-  pickerSubtitle: '{n} templates · 1080 × 1080 transparent PNG',
-  templateCount: '{n} templates',
-  labeledTag: 'Labeled',
-  unlabeledTag: 'Unlabeled',
   /** Template names shown in the picker; each section numbered from 01 (O1 for the Originals) (2026-12-09). */
   templates: {
     'o1-day-block': 'O1 Day Block',
@@ -94,8 +90,7 @@ const en = {
     time: 'Enter the time as mm:ss or h:mm:ss',
     integer: 'Enter a whole number',
   },
-  exportNote: 'Only text and stats are exported.',
-  exportBtn: 'Export transparent PNG',
+  exportBtn: 'Export PNG',
   exporting: 'Exporting…',
   exportReady: 'Transparent PNG ready · 1080 × 1080',
   exportFailed: 'Export failed.',
@@ -148,10 +143,6 @@ const es: Dictionary = {
   artworkTemplate: 'Plantilla del diseño',
   changeTemplate: 'Cambiar plantilla',
   chooseTemplate: 'Elegir plantilla',
-  pickerSubtitle: '{n} plantillas · PNG transparente 1080 × 1080',
-  templateCount: '{n} plantillas',
-  labeledTag: 'Con etiquetas',
-  unlabeledTag: 'Sin etiquetas',
   /** Template names shown in the picker; each section numbered from 01 (O1 for the Originals) (2026-12-09). */
   templates: {
     'o1-day-block': 'O1 Bloque del Día',
@@ -195,8 +186,7 @@ const es: Dictionary = {
     time: 'Introduce el tiempo como mm:ss o h:mm:ss',
     integer: 'Introduce un número entero',
   },
-  exportNote: 'Solo se exportan el texto y los datos.',
-  exportBtn: 'Exportar PNG transparente',
+  exportBtn: 'Exportar PNG',
   exporting: 'Exportando…',
   exportReady: 'PNG transparente listo · 1080 × 1080',
   exportFailed: 'No se ha podido exportar.',
@@ -247,10 +237,6 @@ const ca: Dictionary = {
   artworkTemplate: 'Plantilla del disseny',
   changeTemplate: 'Canvia la plantilla',
   chooseTemplate: 'Tria una plantilla',
-  pickerSubtitle: '{n} plantilles · PNG transparent 1080 × 1080',
-  templateCount: '{n} plantilles',
-  labeledTag: 'Amb etiquetes',
-  unlabeledTag: 'Sense etiquetes',
   /** Template names shown in the picker; each section numbered from 01 (O1 for the Originals) (2026-12-09). */
   templates: {
     'o1-day-block': 'O1 Bloc del Dia',
@@ -294,8 +280,7 @@ const ca: Dictionary = {
     time: 'Introdueix el temps com a mm:ss o h:mm:ss',
     integer: 'Introdueix un nombre enter',
   },
-  exportNote: 'Només s’exporten el text i les dades.',
-  exportBtn: 'Exporta un PNG transparent',
+  exportBtn: 'Exporta el PNG',
   exporting: 'S’està exportant…',
   exportReady: 'PNG transparent a punt · 1080 × 1080',
   exportFailed: 'No s’ha pogut exportar.',

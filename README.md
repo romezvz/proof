@@ -21,7 +21,7 @@ Editor web que convierte los datos de una carrera (distancia, tiempo, ritmo, des
   - Los números del arte usan siempre punto decimal, y el ritmo se escribe como 5’10”.
   - Si la opacidad es menor de 100, el arte se dibuja opaco en una capa y la opacidad se aplica una vez, para que los solapes no sumen alfa.
 - [src/app/editor/export.ts](src/app/editor/export.ts): genera el PNG con canal alfa tras esperar a las fuentes. En móviles que pueden compartir archivos abre el menú de compartir del sistema; en el resto descarga `proof-AAAA-MM-DD-HHMMSS.png`.
-- [src/app/editor/editor.store.ts](src/app/editor/editor.store.ts): estado del editor. Arranca en O1 Day Block con 10 km, 55:00 y 10 m de desnivel como ejemplo. El día puede ser un día de la semana o un texto personalizado (por ejemplo el nombre de una carrera). Solo se guardan el tema y el idioma.
+- [src/app/editor/editor.store.ts](src/app/editor/editor.store.ts): estado del editor. Arranca en O1 Day Block con 10 km y 55:00 como ejemplo. El día puede ser un día de la semana o un texto personalizado (por ejemplo el nombre de una carrera). Solo se guardan el tema y el idioma.
 - [src/app/editor/activity.ts](src/app/editor/activity.ts): validación y formato de los datos. La distancia admite `.` y `,` en cualquier idioma, con hasta 2 decimales. El tiempo va como `mm:ss` o `h:mm:ss`. El ritmo se calcula.
 - [src/app/core/i18n.ts](src/app/core/i18n.ts): textos en EN, ES y CA, incluidos los nombres de las plantillas.
 - `src/app/ui/`: cabecera, controles, selector de color, lienzo, barra de exportación, selector de plantillas y visor. Los dos últimos son `<dialog>` nativos: pantalla completa en móvil, modal en escritorio.

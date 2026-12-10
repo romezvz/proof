@@ -2,10 +2,12 @@ import { Component, computed, inject } from '@angular/core';
 import { LanguageService } from '../core/language.service';
 import { EditorStore } from '../editor/editor.store';
 import { ExportService } from '../editor/export.service';
+import { willShare } from '../editor/export';
 
 /**
- * "Only text and stats are exported." + Export transparent PNG, with its feedback line
- * (exporting, ready, failed with Try again, or why export is disabled).
+ * Export PNG, full width (the main action), with its feedback line (exporting, ready, failed
+ * with Try again, or why export is disabled). The icon says what will happen: share sheet on
+ * phones that can share files, download elsewhere.
  */
 @Component({
   selector: 'app-export-bar',
@@ -21,21 +23,24 @@ import { ExportService } from '../editor/export.service';
         }
       }
     </div>
-    <div class="flex items-center justify-between gap-sm lg:gap-md">
-      <div class="flex flex-col min-w-0">
-        <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">{{ t.exportNote }}</span>
-        <span class="font-caption text-caption-xs text-light-text-secondary dark:text-dark-text-secondary">1080 × 1080</span>
-      </div>
-      <button
+    <button
         type="button"
         [disabled]="!store.canExport() || exporter.state() === 'exporting'"
         [attr.aria-busy]="exporter.state() === 'exporting'"
         (click)="exporter.run()"
-        class="min-h-[44px] px-lg shrink-0 whitespace-nowrap rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md inline-flex items-center justify-center gap-sm hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary dark:focus-visible:ring-offset-dark-surface"
+        class="w-full min-h-[48px] px-lg whitespace-nowrap rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md inline-flex items-center justify-center gap-sm hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary dark:focus-visible:ring-offset-dark-surface"
       >
+        @if (share) {
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+          </svg>
+        } @else {
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12M8 11l4 4 4-4M4 19h16" />
+          </svg>
+        }
         <span>{{ exporter.state() === 'exporting' ? t.exporting : t.exportBtn }}</span>
       </button>
-    </div>
   `,
 })
 export class ExportBar {
@@ -43,6 +48,7 @@ export class ExportBar {
   protected readonly store = inject(EditorStore);
   protected readonly exporter = inject(ExportService);
 
+  protected readonly share = willShare();
   private readonly error = 'text-light-error dark:text-dark-error';
 
   protected readonly status = computed(() => {

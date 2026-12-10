@@ -29,8 +29,6 @@ export type TemplateGroup = 'square' | 'horizontal' | 'originals';
 export interface TemplateInfo {
   id: TemplateId;
   group: TemplateGroup;
-  /** Shows metric labels (TIME, PACE…) above or beside the values. */
-  labeled: boolean;
 }
 
 /**
@@ -39,15 +37,15 @@ export interface TemplateInfo {
  * Stack, 05 Distance Banner and O4 Vertical Distance.
  */
 export const TEMPLATES: TemplateInfo[] = [
-  { id: 'o1-day-block', group: 'originals', labeled: true },
-  { id: 'o2-triple-headline', group: 'originals', labeled: false },
-  { id: 'o3-distance-block', group: 'originals', labeled: false },
-  { id: '03-horizontal-run-edition', group: 'horizontal', labeled: false },
-  { id: '04-day-banner', group: 'horizontal', labeled: false },
-  { id: '04-horizontal-timing-bar', group: 'horizontal', labeled: true },
-  { id: '01-swiss-wide', group: 'square', labeled: false },
-  { id: '07-split-timing', group: 'square', labeled: true },
-  { id: '08-corner-grid', group: 'square', labeled: true },
+  { id: 'o1-day-block', group: 'originals' },
+  { id: 'o2-triple-headline', group: 'originals' },
+  { id: 'o3-distance-block', group: 'originals' },
+  { id: '03-horizontal-run-edition', group: 'horizontal' },
+  { id: '04-day-banner', group: 'horizontal' },
+  { id: '04-horizontal-timing-bar', group: 'horizontal' },
+  { id: '01-swiss-wide', group: 'square' },
+  { id: '07-split-timing', group: 'square' },
+  { id: '08-corner-grid', group: 'square' },
 ];
 
 /** The app opens on O1 Day Block (Jose, 2026-12-09). */

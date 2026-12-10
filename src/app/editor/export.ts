@@ -29,6 +29,13 @@ export function fileName(date = new Date()): string {
   return `proof-${day}-${time}.png`;
 }
 
+/** Whether exporting opens the share sheet (touch device that can share a PNG) rather than downloading. */
+export function willShare(): boolean {
+  if (typeof matchMedia !== 'function' || typeof navigator.canShare !== 'function') return false;
+  const probe = new File([new Blob()], 'proof.png', { type: 'image/png' });
+  return matchMedia('(pointer: coarse)').matches && navigator.canShare({ files: [probe] });
+}
+
 /**
  * On touch devices with file sharing (iOS, Android) opens the share sheet, so the PNG can go
  * to Photos or straight to Instagram. Elsewhere it downloads the file.

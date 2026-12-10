@@ -1,7 +1,7 @@
 @let t = i18n.t();
 
 <!-- 1. Activity -->
-<section aria-labelledby="section-activity" class="flex flex-col gap-md pt-md border-t border-light-divider dark:border-dark-divider lg:pt-0 lg:border-t-0">
+<section aria-labelledby="section-activity" class="flex flex-col gap-md">
   <div class="flex items-center justify-between">
     <h2 id="section-activity" class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">{{ t.activity }}</h2>
     <span class="font-label text-label-sm text-light-text-secondary dark:text-dark-text-secondary">{{ t.sport }}</span>
@@ -143,10 +143,7 @@
       <span class="w-16 h-16 shrink-0 rounded-sm bg-backdrop-dark p-1 flex items-center justify-center overflow-hidden select-none">
         <img [src]="thumb(info.id)" alt="" draggable="false" class="block max-w-full max-h-full w-auto h-auto object-contain" />
       </span>
-      <span class="flex flex-col min-w-0">
-        <span class="font-label text-label-md font-semibold text-light-on-surface dark:text-dark-on-surface leading-tight">{{ t.templates[info.id] }}</span>
-        <span class="font-caption text-caption-xs text-light-text-secondary dark:text-dark-text-secondary">{{ info.labeled ? t.labeledTag : t.unlabeledTag }} · {{ t.templateCount.replace('{n}', count) }}</span>
-      </span>
+      <span class="min-w-0 font-label text-label-md font-semibold text-light-on-surface dark:text-dark-on-surface leading-tight">{{ t.templates[info.id] }}</span>
     </span>
     <span class="min-h-[44px] px-md shrink-0 whitespace-nowrap rounded bg-light-surface dark:bg-dark-surface border border-light-divider dark:border-dark-divider text-light-on-surface dark:text-dark-on-surface font-label text-label-sm font-semibold inline-flex items-center group-hover:opacity-80">{{ t.changeTemplate }}</span>
   </button>
