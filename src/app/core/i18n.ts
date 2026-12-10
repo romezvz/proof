@@ -4,7 +4,7 @@ import type { TemplateId } from '../editor/artwork';
  * Interface and artwork copy in EN (default), ES and CA. Base: the I18N object of the Stitch
  * exports (stitch_proof and REFINAMIENTO_PROOF/stitch_final), with the fixes listed in
  * 00_CONTEXT/CONTEXT.md.
- * ES and CA are pending Jose's review.
+ * ES and CA reviewed 2026-12-10: template names in sentence case, as Spanish and Catalan write titles.
  */
 
 export type Lang = 'en' | 'es' | 'ca';
@@ -145,17 +145,17 @@ const es: Dictionary = {
   chooseTemplate: 'Elegir plantilla',
   /** Template names shown in the picker; each section numbered from 01 (O1 for the Originals) (2026-12-09). */
   templates: {
-    'o1-day-block': 'O1 Bloque del Día',
-    'o2-triple-headline': 'O2 Titular Triple',
-    'o3-distance-block': 'O3 Bloque de Distancia',
-    '03-horizontal-run-edition': '01 Edición Carrera',
-    '04-day-banner': '02 Banda del Día',
-    '04-horizontal-timing-bar': '03 Barra de Tiempos',
-    '01-swiss-wide': '01 Suizo Ancho',
-    '07-split-timing': '02 Tiempo y Ritmo',
-    '08-corner-grid': '03 Rejilla de Esquina',
+    'o1-day-block': 'O1 Bloque del día',
+    'o2-triple-headline': 'O2 Titular triple',
+    'o3-distance-block': 'O3 Bloque de distancia',
+    '03-horizontal-run-edition': '01 Edición carrera',
+    '04-day-banner': '02 Banda del día',
+    '04-horizontal-timing-bar': '03 Barra de tiempos',
+    '01-swiss-wide': '01 Suizo ancho',
+    '07-split-timing': '02 Tiempo y ritmo',
+    '08-corner-grid': '03 Rejilla de esquinas',
   } satisfies Record<TemplateId, string>,
-  groups: { square: 'Cuadrado', horizontal: 'Horizontal', originals: 'Originals' },
+  groups: { square: 'Cuadrado', horizontal: 'Horizontal', originals: 'Originales' },
   selected: 'seleccionada',
   style: 'Estilo',
   artworkColor: 'Color del diseño',
@@ -170,7 +170,7 @@ const es: Dictionary = {
   saturation: 'Saturación',
   brightness: 'Brillo',
   hexValue: 'Color en HEX',
-  hexError: 'Introduce un color HEX de 6 cifras, p. ej. #E05A2B',
+  hexError: 'Introduce un color HEX de 6 caracteres, p. ej. #E05A2B',
   opacityLabel: 'Opacidad del diseño',
   opacityZero: 'El diseño es totalmente transparente. Sube la opacidad para exportar.',
   showWeekday: 'Mostrar día',
@@ -183,7 +183,7 @@ const es: Dictionary = {
   show: 'Mostrar',
   errors: {
     distance: 'Introduce la distancia en km, p. ej. 10,5',
-    time: 'Introduce el tiempo como mm:ss o h:mm:ss',
+    time: 'Introduce el tiempo en formato mm:ss o h:mm:ss',
     integer: 'Introduce un número entero',
   },
   exportBtn: 'Exportar PNG',
@@ -239,15 +239,15 @@ const ca: Dictionary = {
   chooseTemplate: 'Tria una plantilla',
   /** Template names shown in the picker; each section numbered from 01 (O1 for the Originals) (2026-12-09). */
   templates: {
-    'o1-day-block': 'O1 Bloc del Dia',
-    'o2-triple-headline': 'O2 Titular Triple',
-    'o3-distance-block': 'O3 Bloc de Distància',
-    '03-horizontal-run-edition': '01 Edició Cursa',
-    '04-day-banner': '02 Banda del Dia',
-    '04-horizontal-timing-bar': '03 Barra de Temps',
-    '01-swiss-wide': '01 Suís Ample',
-    '07-split-timing': '02 Temps i Ritme',
-    '08-corner-grid': '03 Graella de Cantonada',
+    'o1-day-block': 'O1 Bloc del dia',
+    'o2-triple-headline': 'O2 Titular triple',
+    'o3-distance-block': 'O3 Bloc de distància',
+    '03-horizontal-run-edition': '01 Edició cursa',
+    '04-day-banner': '02 Banda del dia',
+    '04-horizontal-timing-bar': '03 Barra de temps',
+    '01-swiss-wide': '01 Suís ample',
+    '07-split-timing': '02 Temps i ritme',
+    '08-corner-grid': '03 Graella de cantonades',
   } satisfies Record<TemplateId, string>,
   groups: { square: 'Quadrat', horizontal: 'Horitzontal', originals: 'Originals' },
   selected: 'seleccionada',
@@ -264,7 +264,7 @@ const ca: Dictionary = {
   saturation: 'Saturació',
   brightness: 'Brillantor',
   hexValue: 'Color en HEX',
-  hexError: 'Introdueix un color HEX de 6 xifres, p. ex. #E05A2B',
+  hexError: 'Introdueix un color HEX de 6 caràcters, p. ex. #E05A2B',
   opacityLabel: 'Opacitat del disseny',
   opacityZero: 'El disseny és totalment transparent. Apuja l’opacitat per exportar.',
   showWeekday: 'Mostra el dia',
@@ -277,7 +277,7 @@ const ca: Dictionary = {
   show: 'Mostra',
   errors: {
     distance: 'Introdueix la distància en km, p. ex. 10,5',
-    time: 'Introdueix el temps com a mm:ss o h:mm:ss',
+    time: 'Introdueix el temps en format mm:ss o h:mm:ss',
     integer: 'Introdueix un nombre enter',
   },
   exportBtn: 'Exporta el PNG',

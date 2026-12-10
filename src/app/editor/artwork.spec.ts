@@ -20,9 +20,9 @@ describe('template catalogue', () => {
   it('names every template in every language, each section numbered from 01', () => {
     for (const dict of Object.values(DICTIONARIES)) for (const t of TEMPLATES) expect(dict.templates[t.id]).toMatch(/^(0\d|O\d) \S/);
     expect(TEMPLATES.filter((t) => t.group === 'square').map((t) => DICTIONARIES.es.templates[t.id])).toEqual([
-      '01 Suizo Ancho',
-      '02 Tiempo y Ritmo',
-      '03 Rejilla de Esquina',
+      '01 Suizo ancho',
+      '02 Tiempo y ritmo',
+      '03 Rejilla de esquinas',
     ]);
   });
 
