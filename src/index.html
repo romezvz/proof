@@ -4,7 +4,8 @@
     <meta charset="utf-8" />
     <script>
       // workers.dev cannot force HTTPS at the edge: send plain-http visits to https before anything loads.
-      if (location.protocol === 'http:' && location.hostname !== 'localhost') location.replace('https:' + location.href.slice(5));
+      // Never on local development (localhost, LAN IPs, .local), where there is no HTTPS.
+      if (location.protocol === 'http:' && !/^(localhost|[\d.]+|\[[\da-f:]+\]|.+\.local)$/i.test(location.hostname)) location.replace('https:' + location.href.slice(5));
     </script>
     <title>proof. — Proof of effort.</title>
     <base href="/" />
