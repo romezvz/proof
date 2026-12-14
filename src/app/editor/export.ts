@@ -29,30 +29,8 @@ export function fileName(date = new Date()): string {
   return `proof-${day}-${time}.png`;
 }
 
-/** Whether exporting opens the share sheet (touch device that can share a PNG) rather than downloading. */
-export function willShare(): boolean {
-  if (typeof matchMedia !== 'function' || typeof navigator.canShare !== 'function') return false;
-  const probe = new File([new Blob()], 'proof.png', { type: 'image/png' });
-  return matchMedia('(pointer: coarse)').matches && navigator.canShare({ files: [probe] });
-}
-
-/**
- * On touch devices with file sharing (iOS, Android) opens the share sheet, so the PNG can go
- * to Photos or straight to Instagram. Elsewhere it downloads the file.
- * Returns false if the person closed the share sheet without sharing.
- */
-export async function deliver(blob: Blob, name: string): Promise<boolean> {
-  const file = new File([blob], name, { type: 'image/png' });
-  const touch = matchMedia('(pointer: coarse)').matches;
-  if (touch && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] });
-      return true;
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return false;
-      // Share failed for another reason: fall back to a download.
-    }
-  }
+/** Downloads the PNG on every device, phones included: no share sheet (Jose, 2026-12-14). */
+export function download(blob: Blob, name: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -60,6 +38,6 @@ export async function deliver(blob: Blob, name: string): Promise<boolean> {
   document.body.append(link);
   link.click();
   link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  return true;
+  // Safari on iOS reads the file only after the person accepts the download: keep the URL alive meanwhile.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

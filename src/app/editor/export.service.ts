@@ -1,6 +1,6 @@
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { EditorStore } from './editor.store';
-import { deliver, fileName, renderPng } from './export';
+import { download, fileName, renderPng } from './export';
 
 export type ExportState = 'idle' | 'exporting' | 'done' | 'failed' | 'invalid';
 
@@ -30,8 +30,8 @@ export class ExportService {
     this.state.set('exporting');
     try {
       const blob = await renderPng(this.store.art(), this.store.color(), this.store.opacity());
-      const delivered = await deliver(blob, fileName());
-      this.state.set(delivered ? 'done' : 'idle');
+      download(blob, fileName());
+      this.state.set('done');
     } catch (error) {
       console.error(error);
       this.state.set('failed');
