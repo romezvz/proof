@@ -51,5 +51,5 @@ npm run start:lan  # igual, accesible desde el móvil en la misma red (http://<I
 npm run build      # build de producción en dist/proof/browser
 npm test           # tests unitarios (Vitest)
 npm run preview    # build + wrangler dev: como en Cloudflare, en http://localhost:8787
-npm run deploy     # build + wrangler deploy (pide sesión de Cloudflare)
+npm run deploy     # build + wrangler deploy a mano (normalmente publica el push a main vía Workers Builds)
 ```
