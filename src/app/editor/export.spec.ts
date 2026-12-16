@@ -7,6 +7,8 @@ describe('fileName', () => {
   });
 
   it('differs between two saves a second apart', () => {
-    expect(fileName(new Date(2026, 0, 1, 23, 59, 58))).not.toBe(fileName(new Date(2026, 0, 1, 23, 59, 59)));
+    expect(fileName(new Date(2026, 0, 1, 23, 59, 58))).not.toBe(
+      fileName(new Date(2026, 0, 1, 23, 59, 59)),
+    );
   });
 });

@@ -22,8 +22,15 @@ import { TEMPLATES, TemplateGroup, TemplateId, templateThumb } from '../editor/a
     >
       @if (open()) {
         <div class="flex h-full flex-col">
-          <header class="shrink-0 px-lg py-md lg:px-xl lg:py-lg border-b border-light-divider dark:border-dark-divider flex items-center justify-between gap-sm lg:gap-md">
-            <h2 id="template-picker-title" class="font-title text-title-sm lg:text-headline-md text-light-on-surface dark:text-dark-on-surface">{{ t.chooseTemplate }}</h2>
+          <header
+            class="shrink-0 px-lg py-md lg:px-xl lg:py-lg border-b border-light-divider dark:border-dark-divider flex items-center justify-between gap-sm lg:gap-md"
+          >
+            <h2
+              id="template-picker-title"
+              class="font-title text-title-sm lg:text-headline-md text-light-on-surface dark:text-dark-on-surface"
+            >
+              {{ t.chooseTemplate }}
+            </h2>
             <button
               type="button"
               (click)="close()"
@@ -34,10 +41,17 @@ import { TEMPLATES, TemplateGroup, TemplateId, templateThumb } from '../editor/a
             </button>
           </header>
 
-          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-lg py-md lg:px-xl lg:py-lg flex flex-col gap-xl">
+          <div
+            class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-lg py-md lg:px-xl lg:py-lg flex flex-col gap-xl"
+          >
             @for (g of groups(); track g.key) {
               <section class="flex flex-col gap-sm" [attr.aria-labelledby]="'group-' + g.key">
-                <h3 [id]="'group-' + g.key" class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">{{ t.groups[g.key] }}</h3>
+                <h3
+                  [id]="'group-' + g.key"
+                  class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface"
+                >
+                  {{ t.groups[g.key] }}
+                </h3>
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-sm lg:gap-md">
                   @for (tpl of g.items; track tpl.id) {
                     @let active = store.template() === tpl.id;
@@ -47,9 +61,15 @@ import { TEMPLATES, TemplateGroup, TemplateId, templateThumb } from '../editor/a
                       [attr.aria-current]="active ? 'true' : null"
                       (click)="choose(tpl.id)"
                       class="p-xs lg:p-sm rounded bg-light-surface-secondary dark:bg-dark-surface-secondary flex flex-col gap-xs text-left hover:opacity-90 focus-ring"
-                      [class]="active ? 'border-2 border-light-primary dark:border-dark-primary' : 'border border-light-divider dark:border-dark-divider'"
+                      [class]="
+                        active
+                          ? 'border-2 border-light-primary dark:border-dark-primary'
+                          : 'border border-light-divider dark:border-dark-divider'
+                      "
                     >
-                      <span class="relative w-full aspect-square rounded-sm bg-backdrop-dark p-sm flex items-center justify-center overflow-hidden select-none">
+                      <span
+                        class="relative w-full aspect-square rounded-sm bg-backdrop-dark p-sm flex items-center justify-center overflow-hidden select-none"
+                      >
                         <img
                           [src]="thumb(tpl.id)"
                           alt=""
@@ -59,12 +79,19 @@ import { TEMPLATES, TemplateGroup, TemplateId, templateThumb } from '../editor/a
                           class="block max-w-full max-h-full w-auto h-auto object-contain"
                         />
                         @if (active) {
-                          <span class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary flex items-center justify-center" aria-hidden="true">
+                          <span
+                            class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary flex items-center justify-center"
+                            aria-hidden="true"
+                          >
                             <span class="material-symbols-outlined text-[14px]">check</span>
                           </span>
                         }
                       </span>
-                      <span class="font-label text-label-sm px-0.5 leading-tight w-full text-light-on-surface dark:text-dark-on-surface" [class.font-semibold]="active" [class.font-medium]="!active">
+                      <span
+                        class="font-label text-label-sm px-0.5 leading-tight w-full text-light-on-surface dark:text-dark-on-surface"
+                        [class.font-semibold]="active"
+                        [class.font-medium]="!active"
+                      >
                         {{ t.templates[tpl.id] }}
                         @if (active) {
                           <span class="sr-only">({{ t.selected }})</span>

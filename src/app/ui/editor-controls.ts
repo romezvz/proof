@@ -1,7 +1,14 @@
 import { Component, computed, inject, output, signal } from '@angular/core';
 import { LanguageService } from '../core/language.service';
 import { WEEKDAYS } from '../core/i18n';
-import { CUSTOM_DAY, CUSTOM_DAY_MAX, EditorStore, Metric, OptionalMetric, PRESETS } from '../editor/editor.store';
+import {
+  CUSTOM_DAY,
+  CUSTOM_DAY_MAX,
+  EditorStore,
+  Metric,
+  OptionalMetric,
+  PRESETS,
+} from '../editor/editor.store';
 import { templateInfo, templateThumb } from '../editor/artwork';
 import { ColorPicker } from './color-picker';
 

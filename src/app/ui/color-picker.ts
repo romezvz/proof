@@ -28,7 +28,17 @@ function hsvToHex({ h, s, v }: Hsv): string {
     const k = (n + h / 60) % 6;
     return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
   };
-  return '#' + [f(5), f(3), f(1)].map((c) => Math.round(c * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+  return (
+    '#' +
+    [f(5), f(3), f(1)]
+      .map((c) =>
+        Math.round(c * 255)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+      .toUpperCase()
+  );
 }
 
 /**
@@ -48,7 +58,16 @@ function hsvToHex({ h, s, v }: Hsv): string {
       aria-valuemin="0"
       aria-valuemax="100"
       [attr.aria-valuenow]="round(hsv().s * 100)"
-      [attr.aria-valuetext]="t.saturation + ' ' + round(hsv().s * 100) + ' %, ' + t.brightness + ' ' + round(hsv().v * 100) + ' %'"
+      [attr.aria-valuetext]="
+        t.saturation +
+        ' ' +
+        round(hsv().s * 100) +
+        ' %, ' +
+        t.brightness +
+        ' ' +
+        round(hsv().v * 100) +
+        ' %'
+      "
       class="relative h-36 rounded cursor-crosshair touch-none select-none focus-ring"
       [style.background-color]="hueColor()"
       (pointerdown)="startArea($event, area)"
@@ -77,12 +96,23 @@ function hsvToHex({ h, s, v }: Hsv): string {
     />
 
     <div class="flex items-center gap-sm">
-      <span class="w-9 h-9 rounded shrink-0 border border-light-divider dark:border-dark-divider" [style.background-color]="store.customColor()" aria-hidden="true"></span>
+      <span
+        class="w-9 h-9 rounded shrink-0 border border-light-divider dark:border-dark-divider"
+        [style.background-color]="store.customColor()"
+        aria-hidden="true"
+      ></span>
       <label
         class="flex-1 flex items-center gap-xs min-h-[36px] px-sm rounded bg-light-surface dark:bg-dark-surface border focus-within:ring-2 focus-within:ring-light-primary dark:focus-within:ring-dark-primary"
-        [class]="hexInvalid() ? 'border-light-error dark:border-dark-error' : 'border-light-divider dark:border-dark-divider'"
+        [class]="
+          hexInvalid()
+            ? 'border-light-error dark:border-dark-error'
+            : 'border-light-divider dark:border-dark-divider'
+        "
       >
-        <span class="font-label text-label-sm text-light-text-secondary dark:text-dark-text-secondary">HEX</span>
+        <span
+          class="font-label text-label-sm text-light-text-secondary dark:text-dark-text-secondary"
+          >HEX</span
+        >
         <input
           type="text"
           maxlength="7"
@@ -98,7 +128,9 @@ function hsvToHex({ h, s, v }: Hsv): string {
       </label>
     </div>
     @if (hexInvalid()) {
-      <span class="font-label text-label-sm text-light-error dark:text-dark-error">{{ t.hexError }}</span>
+      <span class="font-label text-label-sm text-light-error dark:text-dark-error">{{
+        t.hexError
+      }}</span>
     }
   `,
   styles: `

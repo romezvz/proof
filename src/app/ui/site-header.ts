@@ -19,10 +19,25 @@ const FOCUS_RING =
   template: `
     <div class="flex items-center gap-md">
       <h1 class="m-0 leading-none">
-        <img src="/assets/proof-wordmark.svg" alt="proof." width="66" height="24" class="h-6 w-auto block dark:hidden" />
-        <img src="/assets/proof-wordmark-inverted.svg" alt="proof." width="66" height="24" class="h-6 w-auto hidden dark:block" />
+        <img
+          src="/assets/proof-wordmark.svg"
+          alt="proof."
+          width="66"
+          height="24"
+          class="h-6 w-auto block dark:hidden"
+        />
+        <img
+          src="/assets/proof-wordmark-inverted.svg"
+          alt="proof."
+          width="66"
+          height="24"
+          class="h-6 w-auto hidden dark:block"
+        />
       </h1>
-      <span class="hidden lg:inline font-label text-label-sm text-light-text-secondary dark:text-dark-text-secondary border-l border-light-divider dark:border-dark-divider pl-md">{{ i18n.t().tagline }}</span>
+      <span
+        class="hidden lg:inline font-label text-label-sm text-light-text-secondary dark:text-dark-text-secondary border-l border-light-divider dark:border-dark-divider pl-md"
+        >{{ i18n.t().tagline }}</span
+      >
     </div>
 
     <div class="flex items-center gap-xs lg:gap-sm shrink-0">
@@ -37,7 +52,11 @@ const FOCUS_RING =
           (click)="toggleMenu()"
           (keydown.arrowDown)="openMenu($event)"
           class="min-h-[44px] px-sm rounded bg-light-surface-secondary dark:bg-dark-surface-secondary text-light-on-surface dark:text-dark-on-surface font-label text-label-sm font-semibold inline-flex items-center gap-xs ${FOCUS_RING}"
-          [class]="open() ? 'border-2 border-light-primary dark:border-dark-primary' : 'border border-light-divider dark:border-dark-divider'"
+          [class]="
+            open()
+              ? 'border-2 border-light-primary dark:border-dark-primary'
+              : 'border border-light-divider dark:border-dark-divider'
+          "
         >
           <span>{{ i18n.lang().toUpperCase() }}</span>
           <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
@@ -61,11 +80,17 @@ const FOCUS_RING =
                 [attr.lang]="option.lang"
                 (click)="choose(option.lang)"
                 class="min-h-[40px] w-full px-sm rounded-sm text-light-on-surface dark:text-dark-on-surface font-label text-label-sm flex items-center justify-between ${FOCUS_RING}"
-                [class]="active ? 'bg-light-surface-secondary dark:bg-dark-surface-secondary font-semibold' : 'hover:bg-light-surface-secondary dark:hover:bg-dark-surface-secondary'"
+                [class]="
+                  active
+                    ? 'bg-light-surface-secondary dark:bg-dark-surface-secondary font-semibold'
+                    : 'hover:bg-light-surface-secondary dark:hover:bg-dark-surface-secondary'
+                "
               >
                 <span>{{ option.label }}</span>
                 @if (active) {
-                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true"
+                    >check</span
+                  >
                 }
               </button>
             }
@@ -80,7 +105,9 @@ const FOCUS_RING =
         (click)="theme.toggle()"
         class="min-h-[44px] min-w-[44px] px-sm rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-divider dark:border-dark-divider text-light-on-surface dark:text-dark-on-surface inline-flex items-center justify-center hover:opacity-80 ${FOCUS_RING}"
       >
-        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">{{ theme.dark() ? 'light_mode' : 'dark_mode' }}</span>
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">{{
+          theme.dark() ? 'light_mode' : 'dark_mode'
+        }}</span>
       </button>
     </div>
   `,

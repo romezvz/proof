@@ -14,7 +14,10 @@ export async function renderPng(model: ArtModel, color: string, opacity: number)
   if (!ctx) throw new Error('Canvas 2D unavailable');
   drawArtwork(ctx, EXPORT_SIZE, model, color, opacity / 100);
   return new Promise((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('PNG encoding failed'))), 'image/png'),
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('PNG encoding failed'))),
+      'image/png',
+    ),
   );
 }
 

@@ -24,21 +24,37 @@ type Backdrop = 'transparency' | 'light' | 'dark';
     >
       @if (open()) {
         <div class="flex h-full flex-col lg:h-fit">
-          <header class="shrink-0 px-lg py-md lg:px-xl border-b border-light-divider dark:border-dark-divider flex items-center justify-between gap-sm lg:gap-md">
+          <header
+            class="shrink-0 px-lg py-md lg:px-xl border-b border-light-divider dark:border-dark-divider flex items-center justify-between gap-sm lg:gap-md"
+          >
             <div class="flex items-center gap-md min-w-0">
-            <h2 class="hidden lg:block font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">{{ t.preview }}</h2>
-            <div role="group" [attr.aria-label]="t.backdrop" class="inline-flex items-center p-xs rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-divider dark:border-dark-divider">
-              @for (b of backdrops; track b) {
-                @let active = backdrop() === b;
-                <button
-                  type="button"
-                  [attr.aria-pressed]="active"
-                  (click)="backdrop.set(b)"
-                  class="min-h-[36px] px-sm lg:px-md rounded-sm font-label text-label-sm focus-ring"
-                  [class]="active ? 'bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-divider dark:border-dark-divider font-semibold' : 'text-light-on-surface dark:text-dark-text-secondary'"
-                >{{ t[b] }}</button>
-              }
-            </div>
+              <h2
+                class="hidden lg:block font-title text-title-sm text-light-on-surface dark:text-dark-on-surface"
+              >
+                {{ t.preview }}
+              </h2>
+              <div
+                role="group"
+                [attr.aria-label]="t.backdrop"
+                class="inline-flex items-center p-xs rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-divider dark:border-dark-divider"
+              >
+                @for (b of backdrops; track b) {
+                  @let active = backdrop() === b;
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="active"
+                    (click)="backdrop.set(b)"
+                    class="min-h-[36px] px-sm lg:px-md rounded-sm font-label text-label-sm focus-ring"
+                    [class]="
+                      active
+                        ? 'bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-divider dark:border-dark-divider font-semibold'
+                        : 'text-light-on-surface dark:text-dark-text-secondary'
+                    "
+                  >
+                    {{ t[b] }}
+                  </button>
+                }
+              </div>
             </div>
             <button
               #closeButton
@@ -51,14 +67,18 @@ type Backdrop = 'transparency' | 'light' | 'dark';
             </button>
           </header>
 
-          <div class="flex-1 min-h-0 p-lg lg:p-2xl flex items-center justify-center bg-light-surface-secondary dark:bg-dark-surface-secondary">
+          <div
+            class="flex-1 min-h-0 p-lg lg:p-2xl flex items-center justify-center bg-light-surface-secondary dark:bg-dark-surface-secondary"
+          >
             <app-artwork-canvas
               class="w-[min(100%,calc(100dvh-200px))] aspect-square overflow-hidden rounded-lg border border-light-divider dark:border-dark-divider lg:w-[min(478px,calc(100dvh-264px))]"
               [class]="backdropClass[backdrop()]"
             />
           </div>
 
-          <app-export-bar class="shrink-0 px-lg pt-md pb-[max(16px,env(safe-area-inset-bottom))] lg:px-xl lg:pb-md border-t border-light-divider dark:border-dark-divider bg-light-surface dark:bg-dark-surface" />
+          <app-export-bar
+            class="shrink-0 px-lg pt-md pb-[max(16px,env(safe-area-inset-bottom))] lg:px-xl lg:pb-md border-t border-light-divider dark:border-dark-divider bg-light-surface dark:bg-dark-surface"
+          />
         </div>
       }
     </dialog>

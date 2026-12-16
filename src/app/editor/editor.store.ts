@@ -102,9 +102,7 @@ export class EditorStore {
 
   readonly color = computed(() => {
     const choice = this.colorChoice();
-    return choice === 'custom'
-      ? this.customColor()
-      : PRESETS.find((p) => p.id === choice)!.hex;
+    return choice === 'custom' ? this.customColor() : PRESETS.find((p) => p.id === choice)!.hex;
   });
 
   readonly requiredValid = computed(() => this.distance() !== null && this.seconds() !== null);
@@ -169,7 +167,8 @@ export class EditorStore {
 
   /** The day slot: the weekday, or the custom text (empty custom text leaves the slot empty). */
   private dayText(lang: Lang): string | null {
-    if (this.weekday() !== CUSTOM_DAY) return WEEKDAYS[lang][this.weekday()].toLocaleUpperCase(lang);
+    if (this.weekday() !== CUSTOM_DAY)
+      return WEEKDAYS[lang][this.weekday()].toLocaleUpperCase(lang);
     return customDayLabel(this.customDayText(), lang);
   }
 }

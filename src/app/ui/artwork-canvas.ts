@@ -20,7 +20,12 @@ import { LanguageService } from '../core/language.service';
 @Component({
   selector: 'app-artwork-canvas',
   host: { class: 'block' },
-  template: `<canvas #canvas role="img" [attr.aria-label]="label()" class="block h-full w-full"></canvas>`,
+  template: `<canvas
+    #canvas
+    role="img"
+    [attr.aria-label]="label()"
+    class="block h-full w-full"
+  ></canvas>`,
 })
 export class ArtworkCanvas {
   private readonly store = inject(EditorStore);
