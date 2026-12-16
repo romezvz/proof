@@ -41,7 +41,13 @@ Editor web que convierte los datos de una carrera (distancia, tiempo, ritmo, des
 - **Marca:** `public/assets/` tiene los dos wordmarks de la cabecera. Iconos: `favicon.svg`, `favicon.ico` (16, 32 y 48), `apple-touch-icon.png` y `public/icons/` (192 y 512, normales y maskable). `og-image.png` (1200 × 630) es la imagen al compartir.
 - **Miniaturas:** `public/templates/<id>.webp`, la exportación de referencia reducida a 480 px.
 - **PWA:** `manifest.webmanifest` + service worker de Angular ([ngsw-config.json](ngsw-config.json), solo en producción). Guarda la app, las fuentes y las miniaturas: se instala y funciona sin conexión. Una versión nueva se descarga en segundo plano y se usa al volver a abrir la app. Para probarla en local: `npm run preview` (con `npm start` no hay service worker).
-- **Cloudflare:** `/` sirve el editor y cualquier otra ruta desconocida devuelve `404.html` con estado 404. `public/_headers` pone HSTS y las cabeceras de seguridad, y deja en caché un año solo los archivos con hash. workers.dev no fuerza HTTPS: lo hace un script al principio de `index.html` y `404.html`. Dirección de producción: https://proof.romezvz.com (dominio propio del Worker en `wrangler.jsonc`); https://proof.romezvz.workers.dev sigue funcionando como respaldo. `robots.txt`, `sitemap.xml`, el canonical y Open Graph de `index.html` apuntan al subdominio.
+- **Cloudflare:** `/` sirve el editor y cualquier otra ruta desconocida devuelve `404.html` con estado 404. `public/_headers` (el mismo archivo en PROOF, AXIS y LORE) pone HSTS, CSP solo con el propio dominio, COOP y el resto de cabeceras de seguridad, y deja en caché un año solo los archivos con hash. Si se activa Cloudflare Web Analytics hay que permitir `static.cloudflareinsights.com` (script) y `cloudflareinsights.com` (connect) en la CSP. workers.dev no fuerza HTTPS: lo hace un script al principio de `index.html` y `404.html`. Dirección de producción: https://proof.romezvz.com (dominio propio del Worker en `wrangler.jsonc`); https://proof.romezvz.workers.dev sigue funcionando como respaldo. `robots.txt`, `sitemap.xml`, el canonical y Open Graph de `index.html` apuntan al subdominio.
+
+## Pruebas
+
+1. `npm run lint && npm test && npm run build` deben pasar.
+2. Extremo a extremo: la suite de Chrome (53 comprobaciones, incluida una exportación real del PNG) está en la carpeta del proyecto en NOX (`03_TECHNICAL/QA`). Se lanza contra un build local o contra producción.
+3. Cambios en el motor del arte: comparar las exportaciones con `REFINAMIENTO_PROOF/aprobadas/` antes de publicar.
 
 ## Comandos
 
@@ -49,7 +55,9 @@ Editor web que convierte los datos de una carrera (distancia, tiempo, ritmo, des
 npm start          # desarrollo en http://localhost:4200
 npm run start:lan  # igual, accesible desde el móvil en la misma red (http://<IP-del-PC>:4200)
 npm run build      # build de producción en dist/proof/browser
-npm test           # tests unitarios (Vitest)
+npm test           # tests unitarios (Vitest), una pasada
+npm run lint       # Prettier (comprobación) + tipos estrictos de la app y los tests
+npm run format     # Prettier sobre src
 npm run preview    # build + wrangler dev: como en Cloudflare, en http://localhost:8787
 npm run deploy     # build + wrangler deploy a mano (normalmente publica el push a main vía Workers Builds)
 ```
