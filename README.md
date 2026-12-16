@@ -2,7 +2,7 @@
 
 Editor web que convierte los datos de una carrera (distancia, tiempo, ritmo, desnivel…) en un diseño tipográfico y lo exporta como PNG transparente de 1080 × 1080, listo para superponerlo a una foto o una story.
 
-- **Despliegue:** Cloudflare Workers ([wrangler.jsonc](wrangler.jsonc)). Solo sirve archivos estáticos; todo ocurre en el navegador y no se guarda ningún dato de actividad.
+- **Despliegue:** Cloudflare Workers ([wrangler.jsonc](wrangler.jsonc)), en https://proof.romezvz.com. Cada push a `main` publica (Workers Builds). Solo sirve archivos estáticos; todo ocurre en el navegador y no se guarda ningún dato de actividad.
 - **Documentación del proyecto** (decisiones, plantillas aprobadas, referencias de diseño): fuera de este repositorio, en la carpeta del proyecto de NOX.
 
 ## Stack
