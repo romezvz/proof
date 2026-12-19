@@ -1,0 +1,12 @@
+{
+  "name": "proof-e2e",
+  "private": true,
+  "description": "End-to-end checks for PROOF in an installed Chrome.",
+  "scripts": {
+    "serve": "node serve.cjs ../dist/proof/browser 4320 404",
+    "e2e": "node e2e.cjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "^26.2.0"
+  }
+}

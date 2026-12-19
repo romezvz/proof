@@ -1,63 +1,112 @@
-# proof.
+<p align="center">
+  <a href="https://proof.romezvz.com"><img src="public/og-image.png" alt="proof. — a 10 km run turned into a typographic design" width="100%"></a>
+</p>
 
-Editor web que convierte los datos de una carrera (distancia, tiempo, ritmo, desnivel…) en un diseño tipográfico y lo exporta como PNG transparente de 1080 × 1080, listo para superponerlo a una foto o una story.
+<p align="center">
+  <strong>Your run, turned into artwork.</strong><br>
+  <a href="https://proof.romezvz.com">proof.romezvz.com</a>
+</p>
 
-- **Despliegue:** Cloudflare Workers ([wrangler.jsonc](wrangler.jsonc)), en https://proof.romezvz.com. Cada push a `main` publica (Workers Builds). Solo sirve archivos estáticos; todo ocurre en el navegador y no se guarda ningún dato de actividad.
-- **Documentación del proyecto** (decisiones, plantillas aprobadas, referencias de diseño): fuera de este repositorio, en la carpeta del proyecto de NOX.
+PROOF turns the numbers of a run (distance, time, pace, elevation) into a typographic design and exports it as a transparent 1080 × 1080 PNG, ready to lay over a photo or a story. It is a free, installable web app: no account, no backend, and your activity never leaves the browser.
+
+<p align="center">
+  <img src="docs/screenshots/desktop.png" alt="PROOF editor on desktop: activity, template and style controls next to a square preview" width="600">
+  <img src="docs/screenshots/mobile.png" alt="PROOF editor on a phone" width="173">
+</p>
+
+## Features
+
+- **Nine templates** in three families: Originals, Horizontal and Square, each rebuilt from its reference design.
+- **Activity data:** distance (`.` or `,` as decimal separator), time as `mm:ss` or `h:mm:ss`, calculated pace, plus optional elevation and calories. The day can be the weekday or your own text, such as a race name.
+- **Style:** preset colours or any HEX value, artwork opacity, and a switch per data row.
+- **Export:** a transparent PNG named `proof-YYYY-MM-DD-HHMMSS.png`, downloaded the same way on every device, phones included.
+- **Preview:** what you see is exactly what you export, with a full-screen viewer.
+- **Light and dark themes**, and English, Spanish and Catalan.
+- **PWA:** installable, and works offline after the first visit.
+
+## Privacy
+
+Everything happens in your browser. There is no account, no server-side code, no analytics, no cookies and no third-party requests: fonts and icons are self-hosted. Activity data is never stored; only the theme and language preferences are kept in `localStorage` (`proof-theme`, `proof-lang`). The end-to-end suite checks this.
+
+## How it works
+
+- **One composition engine.** [`artwork.ts`](src/app/editor/artwork.ts) holds the template catalogue and draws the artwork for the preview, the viewer and the export alike, so the three can never drift apart.
+- **Measured in reference pixels.** Each template is laid out in the pixels of its design: a 1080 square, or a 1016 × 326 strip centred in it. The square is then scaled to the target canvas.
+- **Typography by ink, not by box.** Text is placed by its ink bounds and cap height, scaled down as a block when it does not fit, and rows close up when a metric is missing. Artwork numbers always use a decimal point; pace is written `5’10”`.
+- **Honest transparency.** Below 100 % opacity the artwork is drawn opaque on its own layer and the opacity is applied once, so overlapping letters do not stack alpha.
+- **Export waits for the fonts** before drawing, so the PNG never falls back to a system font.
+- **One screen, no router, no zone.js.** Angular standalone components and signals. The stored language is applied before the first paint, so English never flashes.
 
 ## Stack
 
-- Angular 22 con componentes standalone y signals, sin zone.js ni router: es una sola pantalla.
-- Se renderiza solo en el navegador. El idioma guardado se aplica al arrancar, sin que se vea antes el inglés.
-- Tailwind CSS 3.4 ([tailwind.config.js](tailwind.config.js)) con los plugins `forms` y `container-queries`.
-- Tests con Vitest.
+- [Angular 22](https://angular.dev): standalone components, signals, zoneless, client-side only; `@angular/service-worker` for offline support.
+- TypeScript in strict mode with strict templates.
+- [Tailwind CSS 3.4](https://tailwindcss.com) with the `forms` and `container-queries` plugins.
+- [Vitest](https://vitest.dev) unit tests, [Prettier](https://prettier.io), and a [Puppeteer](https://pptr.dev) end-to-end suite.
+- Hosted as static assets on [Cloudflare Workers](https://developers.cloudflare.com/workers/static-assets/).
 
-## Estructura
+## Getting started
 
-- [src/app/editor/artwork.ts](src/app/editor/artwork.ts): **catálogo y composición del arte**, compartidos por la vista previa, el visor y la exportación.
-  - 9 plantillas en tres secciones, en este orden: Originals (O1–O3), Horizontal (01–03) y Square (01–03). Los identificadores internos (`o1-day-block`, `04-day-banner`…) no cambian aunque cambie el número visible.
-  - Cada plantilla está medida en los píxeles de su referencia: cuadrado de 1080 o tira de 1016 × 326 centrada en el cuadrado. El cuadrado se escala al canvas de destino, así que lo que se ve es lo que se exporta.
-  - Los textos se colocan por su tinta y su altura de mayúscula, y se reducen en bloque si no caben. Las filas se juntan cuando falta una métrica.
-  - Los números del arte usan siempre punto decimal, y el ritmo se escribe como 5’10”.
-  - Si la opacidad es menor de 100, el arte se dibuja opaco en una capa y la opacidad se aplica una vez, para que los solapes no sumen alfa.
-- [src/app/editor/export.ts](src/app/editor/export.ts): genera el PNG con canal alfa tras esperar a las fuentes. En todos los dispositivos, móviles incluidos, descarga `proof-AAAA-MM-DD-HHMMSS.png`.
-- [src/app/editor/editor.store.ts](src/app/editor/editor.store.ts): estado del editor. Arranca en O1 Day Block con 10 km y 55:00 como ejemplo. El día puede ser un día de la semana o un texto personalizado (por ejemplo el nombre de una carrera). Solo se guardan el tema y el idioma.
-- [src/app/editor/activity.ts](src/app/editor/activity.ts): validación y formato de los datos. La distancia admite `.` y `,` en cualquier idioma, con hasta 2 decimales. El tiempo va como `mm:ss` o `h:mm:ss`. El ritmo se calcula.
-- [src/app/core/i18n.ts](src/app/core/i18n.ts): textos en EN, ES y CA, incluidos los nombres de las plantillas.
-- `src/app/ui/`: cabecera, controles, selector de color, lienzo, barra de exportación, selector de plantillas y visor. Los dos últimos son `<dialog>` nativos: pantalla completa en móvil, modal en escritorio.
-- `public/templates/`: miniaturas del selector, exportadas por la propia app.
-
-## Convenciones
-
-- **Layout:** una sola estructura HTML, siempre de una pantalla de alto.
-  - Por debajo de 1024 px: columna de hasta 430 px con la cabecera, la vista previa compacta y la exportación fijas. Solo hacen scroll los controles.
-  - Desde 1024 px: panel de 440 px con scroll propio a la izquierda y vista previa cuadrada a la derecha.
-- **Tema:** clase `dark` en `<html>`, claro por defecto. Se guarda en `localStorage` (`proof-theme`) y un script de `index.html` lo aplica antes del primer pintado.
-- **Idioma:** EN por defecto. Se guarda en `localStorage` (`proof-lang`) y cambia al instante.
-- **Fuentes:** todas alojadas en `public/fonts` ([src/fonts.css](src/fonts.css)); la web no hace peticiones a terceros.
-  - Inter (variable, interfaz).
-  - Anybody con anchura 150 (700 y 900, arte) y 125 (700 y 800, texto pequeño de Originals).
-  - Material Symbols, solo con los iconos usados.
-- **Marca:** `public/assets/` tiene los dos wordmarks de la cabecera. Iconos: `favicon.svg`, `favicon.ico` (16, 32 y 48), `apple-touch-icon.png` y `public/icons/` (192 y 512, normales y maskable). `og-image.png` (1200 × 630) es la imagen al compartir.
-- **Miniaturas:** `public/templates/<id>.webp`, la exportación de referencia reducida a 480 px.
-- **PWA:** `manifest.webmanifest` + service worker de Angular ([ngsw-config.json](ngsw-config.json), solo en producción). Guarda la app, las fuentes y las miniaturas: se instala y funciona sin conexión. Una versión nueva se descarga en segundo plano y se usa al volver a abrir la app. Para probarla en local: `npm run preview` (con `npm start` no hay service worker).
-- **Cloudflare:** `/` sirve el editor y cualquier otra ruta desconocida devuelve `404.html` con estado 404. `public/_headers` (el mismo archivo en PROOF, AXIS y LORE) pone HSTS, CSP solo con el propio dominio, COOP y el resto de cabeceras de seguridad, y deja en caché un año solo los archivos con hash. Si se activa Cloudflare Web Analytics hay que permitir `static.cloudflareinsights.com` (script) y `cloudflareinsights.com` (connect) en la CSP. workers.dev no fuerza HTTPS: lo hace un script al principio de `index.html` y `404.html`. Dirección de producción: https://proof.romezvz.com (dominio propio del Worker en `wrangler.jsonc`); https://proof.romezvz.workers.dev sigue funcionando como respaldo. `robots.txt`, `sitemap.xml`, el canonical y Open Graph de `index.html` apuntan al subdominio.
-
-## Pruebas
-
-1. `npm run lint && npm test && npm run build` deben pasar.
-2. Extremo a extremo: la suite de Chrome (53 comprobaciones, incluida una exportación real del PNG) está en la carpeta del proyecto en NOX (`03_TECHNICAL/QA`). Se lanza contra un build local o contra producción.
-3. Cambios en el motor del arte: comparar las exportaciones con `REFINAMIENTO_PROOF/aprobadas/` antes de publicar.
-
-## Comandos
+Requirements: Node.js 24 (see [`.nvmrc`](.nvmrc)) and npm 11.
 
 ```bash
-npm start          # desarrollo en http://localhost:4200
-npm run start:lan  # igual, accesible desde el móvil en la misma red (http://<IP-del-PC>:4200)
-npm run build      # build de producción en dist/proof/browser
-npm test           # tests unitarios (Vitest), una pasada
-npm run lint       # Prettier (comprobación) + tipos estrictos de la app y los tests
-npm run format     # Prettier sobre src
-npm run preview    # build + wrangler dev: como en Cloudflare, en http://localhost:8787
-npm run deploy     # build + wrangler deploy a mano (normalmente publica el push a main vía Workers Builds)
+git clone https://github.com/romezvz/proof.git
+cd proof
+npm ci
+npm start          # http://localhost:4200
 ```
+
+## Commands
+
+```bash
+npm start          # dev server at http://localhost:4200
+npm run start:lan  # same, reachable from a phone on your network
+npm run build      # production build in dist/proof/browser (with service worker)
+npm test           # unit tests, single run
+npm run lint       # Prettier check + strict type check of app and specs
+npm run format     # format src with Prettier
+npm run preview    # production build served by Wrangler at http://localhost:8787
+```
+
+The service worker only runs in production builds: use `npm run preview` to try the PWA locally.
+
+## Project structure
+
+```text
+src/app/
+├── editor/
+│   ├── artwork.ts        # template catalogue and composition engine
+│   ├── export.ts         # PNG export with alpha channel
+│   ├── editor.store.ts   # editor state (signals)
+│   └── activity.ts       # input validation and formatting
+├── core/i18n.ts          # typed EN / ES / CA dictionaries
+└── ui/                   # header, controls, colour picker, canvas, template picker, viewer
+public/
+├── templates/            # template thumbnails, exported by the app itself
+├── fonts/                # self-hosted Inter, Anybody and Material Symbols
+└── _headers              # security and caching headers for Cloudflare
+e2e/                      # end-to-end suite (Puppeteer + installed Chrome)
+```
+
+## Quality
+
+- **CI:** every push and pull request runs the Prettier check, the strict type check, the unit tests and a production build ([workflow](.github/workflows/ci.yml)).
+- **End-to-end:** 53 checks in a real Chrome, including a real PNG export, validation, the template picker, persistence, privacy, the 404 page, layouts from 320 to 1920 px, accessible names and focus, and a clean console and network. See [`e2e/`](e2e/).
+- **Security:** a strict Content Security Policy limited to the app's own origin, HSTS, COOP and the usual hardening headers in [`public/_headers`](public/_headers). No runtime dependencies beyond Angular.
+- **Dependencies:** Dependabot opens grouped monthly updates.
+
+## Deployment
+
+The app is a static build. Production runs on Cloudflare Workers static assets ([`wrangler.jsonc`](wrangler.jsonc)) and deploys on every push to `main` through Workers Builds. Unknown paths return `404.html` with a 404 status. To deploy your own copy, change the Worker `name` and remove the `routes` block in `wrangler.jsonc`.
+
+## Contributing
+
+Issues and suggestions are welcome. Pull requests are not being accepted for now. To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
+## License
+
+The code is released under the [MIT License](LICENSE). The PROOF name, logo, wordmark and icons are not covered by it: see [BRAND.md](BRAND.md). Bundled fonts and icons keep their own licences, listed in [public/licenses.txt](public/licenses.txt).
+
+---
+
+<p align="center"><sub>Built by <a href="https://romezvz.com">ROMEZVZ</a> · part of a small family of free, private apps with <a href="https://github.com/romezvz/axis">AXIS</a> and <a href="https://github.com/romezvz/lore">LORE</a>.</sub></p>
