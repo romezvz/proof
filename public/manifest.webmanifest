@@ -4,7 +4,7 @@
   "short_name": "proof.",
   "description": "Turn your run into a typographic Story: enter distance and time, pick a template and export a transparent PNG.",
   "lang": "en",
-  "start_url": "/",
+  "start_url": "/create",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",

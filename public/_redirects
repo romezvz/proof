@@ -1,0 +1,3 @@
+# The editor is a page of the same build: serve the app shell without changing the address.
+/create / 200
+/create/ /create 301

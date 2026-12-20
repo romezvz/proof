@@ -36,7 +36,7 @@ function defaultChrome() {
     const url = r.url();
     if (!url.startsWith(ORIGIN) && !/^(data|blob):/.test(url)) foreign.push(url);
   });
-  const go = async (p = '/') => {
+  const go = async (p = '/create') => {
     const res = await page.goto(BASE + p, { waitUntil: 'networkidle0' });
     await sleep(300);
     return res;
@@ -59,8 +59,8 @@ function defaultChrome() {
   await page.setViewport({ width: 390, height: 844 });
 
   // 1. Load, document, art
-  const res = await go('/');
-  check('home 200', res.status() === 200);
+  const res = await go();
+  check('editor 200', res.status() === 200);
   check('title', (await page.title()).includes('proof.'), await page.title());
   check('one h1 (wordmark with alt)', await page.$$eval('h1', (h) => h.length === 1 && !!h[0].querySelector('img[alt]')));
   check('lang attribute', (await page.$eval('html', (h) => h.lang)) === 'en');
@@ -219,20 +219,20 @@ function defaultChrome() {
   await page.evaluate(() => localStorage.clear());
   const nf = await go('/does-not-exist');
   check('unknown path answers 404', nf.status() === 404);
-  check('404 has its own page and a way back', (await page.$$('h1')).length === 1 && (await page.$('a[href="/"]')) !== null);
+  check('404 has its own page and a way back', (await page.$$('h1')).length === 1 && (await page.$('a[href="/"]')) !== null && (await page.$('a[href="/create"]')) !== null);
 
   // 11. Layout and accessibility basics
   let overflow = [];
   for (const w of [320, 375, 390, 600, 768, 820, 1024, 1280, 1440, 1920]) {
     await page.setViewport({ width: w, height: 900 });
-    for (const p of ['/', '/does-not-exist']) {
+    for (const p of ['/', '/create', '/does-not-exist']) {
       await go(p);
       if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) overflow.push(`${w}${p}`);
     }
   }
   check('no horizontal scroll 320–1920', overflow.length === 0, overflow.join(' '));
   await page.setViewport({ width: 390, height: 844 });
-  await go('/');
+  await go();
   const unnamed = await page.$$eval('button, input, select, a[href]', (els) =>
     els.filter((e) => {
       if (e.closest('dialog:not([open])') || e.closest('[hidden]')) return false;
@@ -249,7 +249,88 @@ function defaultChrome() {
   });
   check('Tab reaches a control with a visible focus ring', focused.tag !== 'BODY' && focused.ring, focused.tag);
 
-  // 12. Service worker, console and network
+  // 12. Landing
+  await page.evaluate(() => localStorage.clear());
+  const slide = () =>
+    page.$$eval('[data-slide]', (b) => b.findIndex((x) => x.getAttribute('aria-current')));
+  const until = async (test, ms) => {
+    for (let t = 0; t < ms; t += 100) {
+      if (await test()) return true;
+      await sleep(100);
+    }
+    return false;
+  };
+  const landing = await go('/');
+  check('landing 200 with its own title', landing.status() === 200 && (await page.title()).includes('Every effort'), await page.title());
+  check('landing has one h1 and a link to the editor', (await page.$$('h1')).length === 1 && (await page.$('main a[href="/create"]')) !== null);
+  check('call to action on screen without scrolling', await page.$eval('main a[href="/create"]', (a) => a.getBoundingClientRect().bottom <= innerHeight));
+  const slides = (await page.$$('[data-slide]')).length;
+  const started = await slide();
+  check('templates rotate by themselves', await until(async () => (await slide()) === (started + 1) % slides, 6000));
+  check('only one template visible', await until(() => page.$$eval('.landing-art', (a) => a.filter((x) => getComputedStyle(x).opacity > 0).length === 1), 2000));
+  const pauseButton = '[data-slide] ~ button:not([data-slide])';
+  await page.click(pauseButton);
+  const held = await slide();
+  await sleep(4500);
+  check('pause stops the rotation', (await slide()) === held);
+  await page.click(pauseButton);
+  check('play resumes it', await until(async () => (await slide()) !== held, 6000));
+  await page.click('[data-slide]:nth-of-type(3)');
+  await sleep(4500);
+  check('choosing a template shows it and stops', (await slide()) === 2);
+  // The ink of every template, in every language, stays inside the window the stage shows.
+  const pick = async (label) => {
+    await page.click('app-preferences button[aria-haspopup]');
+    await sleep(150);
+    await page.evaluate((l) => [...document.querySelectorAll('[role="menuitemradio"]')].find((b) => b.textContent.includes(l)).click(), label);
+    await sleep(250);
+  };
+  const cut = [];
+  for (const label of ['English', 'Español', 'Català']) {
+    await pick(label);
+    const bad = await page.$$eval(
+      '.landing-art canvas',
+      (all, l) =>
+        all.flatMap((c, i) => {
+          const k = 1080 / c.width;
+          const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+          let ink = 0;
+          let out = 0;
+          for (let p = 3; p < d.length; p += 4) {
+            if (d[p] < 16) continue;
+            ink++;
+            const x = (((p - 3) / 4) % c.width) * k;
+            const y = Math.floor((p - 3) / 4 / c.width) * k;
+            if (x < 56 - k || x > 1024 + k || y < 240 || y > 760) out++;
+          }
+          return ink && !out ? [] : [`${l} ${i}: ${out}/${ink}`];
+        }),
+      label,
+    );
+    cut.push(...bad);
+  }
+  check('no template is cut in any language', cut.length === 0, cut.join(', '));
+  await page.click('app-preferences > button');
+  await sleep(200);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('main a[href="/create"]')]);
+  check('the call to action opens the editor', new URL(page.url()).pathname === '/create' && (await page.$('app-export-bar')) !== null);
+  check('language and theme carry over to the editor', await page.$eval('html', (h) => h.lang === 'ca' && h.classList.contains('dark')));
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  await go('/');
+  await sleep(4500);
+  check('reduced motion: no rotation', (await slide()) === 0);
+  await page.emulateMediaFeatures([]);
+
+  // The installed app starts on the editor, also when it was installed with / as its start page.
+  const manifest = await page.evaluate(() => fetch('/manifest.webmanifest').then((r) => r.json()));
+  check('installed app starts on the editor, same identity', manifest.start_url === '/create' && manifest.id === '/');
+  const app = await context.newPage();
+  await app.evaluateOnNewDocument(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+  await app.goto(BASE + '/', { waitUntil: 'networkidle0' });
+  check('installed app never shows the landing', new URL(app.url()).pathname === '/create' && (await app.$('app-export-bar')) !== null);
+  await app.close();
+
+  // 13. Service worker, console and network
   const sw = await page.evaluate(async () => {
     if (!navigator.serviceWorker) return 'none';
     const r = await Promise.race([navigator.serviceWorker.ready, new Promise((x) => setTimeout(() => x(null), 40000))]);

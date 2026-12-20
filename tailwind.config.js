@@ -52,6 +52,7 @@ module.exports = {
         '3xl': '48px',
       },
       fontFamily: {
+        extended: ['"Anybody Wide"', '"Inter"', 'sans-serif'],
         headline: ['"Inter"', 'sans-serif'],
         title: ['"Inter"', 'sans-serif'],
         body: ['"Inter"', 'sans-serif'],

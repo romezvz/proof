@@ -35,7 +35,7 @@ Everything happens in your browser. There is no account, no server-side code, no
 - **Typography by ink, not by box.** Text is placed by its ink bounds and cap height, scaled down as a block when it does not fit, and rows close up when a metric is missing. Artwork numbers always use a decimal point; pace is written `5’10”`.
 - **Honest transparency.** Below 100 % opacity the artwork is drawn opaque on its own layer and the opacity is applied once, so overlapping letters do not stack alpha.
 - **Export waits for the fonts** before drawing, so the PNG never falls back to a system font.
-- **One screen, no router, no zone.js.** Angular standalone components and signals. The stored language is applied before the first paint, so English never flashes.
+- **Two pages, no router, no zone.js.** The landing lives at `/`, in its own lazy chunk, and the editor at `/create`, where the installed app always starts; `main.ts` picks one by path, and [`_redirects`](public/_redirects) serves the same shell for both. The landing draws the real templates with the same engine. Angular standalone components and signals. The stored language is applied before the first paint, so English never flashes.
 
 ## Stack
 
@@ -80,18 +80,20 @@ src/app/
 │   ├── editor.store.ts   # editor state (signals)
 │   └── activity.ts       # input validation and formatting
 ├── core/i18n.ts          # typed EN / ES / CA dictionaries
+├── landing/              # home page at /
 └── ui/                   # header, controls, colour picker, canvas, template picker, viewer
 public/
 ├── templates/            # template thumbnails, exported by the app itself
 ├── fonts/                # self-hosted Inter, Anybody and Material Symbols
-└── _headers              # security and caching headers for Cloudflare
+├── _headers              # security and caching headers for Cloudflare
+└── _redirects            # serves the editor at /create
 e2e/                      # end-to-end suite (Puppeteer + installed Chrome)
 ```
 
 ## Quality
 
 - **CI:** every push and pull request runs the Prettier check, the strict type check, the unit tests and a production build ([workflow](.github/workflows/ci.yml)).
-- **End-to-end:** 53 checks in a real Chrome, including a real PNG export, validation, the template picker, persistence, privacy, the 404 page, layouts from 320 to 1920 px, accessible names and focus, and a clean console and network. See [`e2e/`](e2e/).
+- **End-to-end:** 67 checks in a real Chrome, including a real PNG export, validation, the template picker, persistence, privacy, the landing, the 404 page, layouts from 320 to 1920 px, accessible names and focus, and a clean console and network. See [`e2e/`](e2e/).
 - **Security:** a strict Content Security Policy limited to the app's own origin, HSTS, COOP and the usual hardening headers in [`public/_headers`](public/_headers). No runtime dependencies beyond Angular.
 - **Dependencies:** Dependabot opens grouped monthly updates.
 

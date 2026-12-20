@@ -21,6 +21,56 @@
     height: min(100cqw, 100cqh, 560px);
   }
 
+  /*
+   * Landing stage. Every template is drawn in a 1080 px square; the stage shows the 968 x 520 window
+   * of it that holds the ink of the landing templates, as wide as the column and never so tall that it pushes the call to
+   * action off the screen (380 px, or 360 on desktop, is the height of everything else).
+   */
+  .landing-stage {
+    position: relative;
+    overflow: hidden;
+    --rest: 380px;
+    width: min(100%, max(320px, calc((100dvh - var(--rest)) * 968 / 520)), 820px);
+    aspect-ratio: 968 / 520;
+  }
+  @screen lg {
+    .landing-stage {
+      --rest: 376px;
+    }
+  }
+  .landing-art {
+    position: absolute;
+    width: calc(100% * 1080 / 968);
+    aspect-ratio: 1;
+    left: calc(100% * -56 / 968);
+    top: calc(100% * -240 / 520);
+    opacity: 0;
+    transition: opacity 180ms ease-out;
+  }
+  /* The old template leaves before the new one comes in: 360 ms in all, never two texts at once. */
+  .landing-art.is-active {
+    opacity: 1;
+    transition-delay: 180ms;
+  }
+
+  /* The bar that fills is also the timer: when it ends, the next template comes in. */
+  .landing-progress {
+    animation: landing-progress 3800ms linear;
+  }
+  @keyframes landing-progress {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .landing-art {
+      transition: none;
+    }
+    .landing-progress {
+      animation: none;
+    }
+  }
+
   .material-symbols-outlined {
     display: inline-block;
     width: 1em;

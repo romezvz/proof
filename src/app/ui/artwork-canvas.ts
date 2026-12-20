@@ -4,18 +4,20 @@ import {
   computed,
   effect,
   inject,
+  input,
   signal,
   viewChild,
   afterNextRender,
   DestroyRef,
 } from '@angular/core';
 import { EditorStore } from '../editor/editor.store';
-import { describeArtwork, drawArtwork, loadArtFonts } from '../editor/artwork';
+import { ArtModel, describeArtwork, drawArtwork, loadArtFonts } from '../editor/artwork';
 import { LanguageService } from '../core/language.service';
 
 /**
  * Live artwork on a canvas that fills its square host. Uses the same drawing code as the PNG
  * export, so what is seen is what gets exported. The backdrop is the host's CSS background.
+ * Shows the editor's artwork unless it is given one (the landing).
  */
 @Component({
   selector: 'app-artwork-canvas',
@@ -28,6 +30,10 @@ import { LanguageService } from '../core/language.service';
   ></canvas>`,
 })
 export class ArtworkCanvas {
+  /** Artwork and colour to draw; by default, the ones in the editor. */
+  readonly model = input<ArtModel>();
+  readonly color = input<string>();
+
   private readonly store = inject(EditorStore);
   private readonly i18n = inject(LanguageService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -36,8 +42,9 @@ export class ArtworkCanvas {
   private readonly fontsReady = signal(false);
   private readonly destroyRef = inject(DestroyRef);
 
+  private readonly art = computed(() => this.model() ?? this.store.art());
   protected readonly label = computed(() =>
-    this.i18n.t().artworkAlt.replace('{text}', describeArtwork(this.store.art())),
+    this.i18n.t().artworkAlt.replace('{text}', describeArtwork(this.art())),
   );
 
   constructor() {
@@ -53,9 +60,9 @@ export class ArtworkCanvas {
 
     effect(() => {
       const { w, h, dpr } = this.size();
-      const art = this.store.art();
-      const color = this.store.color();
-      const opacity = this.store.opacity() / 100;
+      const art = this.art();
+      const color = this.color() ?? this.store.color();
+      const opacity = this.model() ? 1 : this.store.opacity() / 100;
       this.fontsReady();
       if (!w || !h) return;
       const el = this.canvas().nativeElement;
