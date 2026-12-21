@@ -17,12 +17,13 @@ PROOF turns the numbers of a run (distance, time, pace, elevation) into a typogr
 ## Features
 
 - **Nine templates** in three families: Originals, Horizontal and Square, each rebuilt from its reference design.
-- **Activity data:** distance (`.` or `,` as decimal separator), time as `mm:ss` or `h:mm:ss`, calculated pace, plus optional elevation and calories. The day can be the weekday or your own text, such as a race name.
-- **Style:** preset colours or any HEX value, artwork opacity, and a switch per data row.
+- **Activity data:** distance (`.` or `,` as decimal separator), time as `mm:ss` or `h:mm:ss`, calculated pace, plus optional elevation. The day can be the weekday or your own text, such as a race name.
+- **Style:** preset colours or any HEX value, and artwork opacity. Day, distance, time and pace can each be hidden.
 - **Export:** a transparent PNG named `proof-YYYY-MM-DD-HHMMSS.png`, downloaded the same way on every device, phones included.
-- **Preview:** what you see is exactly what you export, with a full-screen viewer.
+- **One screen:** the artwork, three tabs (Data, Template, Style) and Export, always in view.
+- **Preview:** drawn by the same code as the export, on a dark or light card, whichever contrasts with the artwork.
 - **Light and dark themes**, and English, Spanish and Catalan.
-- **PWA:** installable, and works offline after the first visit.
+- **PWA:** installable (from the footer on phones and tablets, with the steps on iPhone), and works offline after the first visit.
 
 ## Privacy
 
@@ -30,7 +31,7 @@ Everything happens in your browser. There is no account, no server-side code, no
 
 ## How it works
 
-- **One composition engine.** [`artwork.ts`](src/app/editor/artwork.ts) holds the template catalogue and draws the artwork for the preview, the viewer and the export alike, so the three can never drift apart.
+- **One composition engine.** [`artwork.ts`](src/app/editor/artwork.ts) holds the template catalogue and draws the artwork for the preview, the thumbnails and the export alike, so they can never drift apart.
 - **Measured in reference pixels.** Each template is laid out in the pixels of its design: a 1080 square, or a 1016 × 326 strip centred in it. The square is then scaled to the target canvas.
 - **Typography by ink, not by box.** Text is placed by its ink bounds and cap height, scaled down as a block when it does not fit, and rows close up when a metric is missing. Artwork numbers always use a decimal point; pace is written `5’10”`.
 - **Honest transparency.** Below 100 % opacity the artwork is drawn opaque on its own layer and the opacity is applied once, so overlapping letters do not stack alpha.
@@ -81,7 +82,7 @@ src/app/
 │   └── activity.ts       # input validation and formatting
 ├── core/i18n.ts          # typed EN / ES / CA dictionaries
 ├── landing/              # home page at /
-└── ui/                   # header, controls, colour picker, canvas, template picker, viewer
+└── ui/                   # header, controls, colour picker, canvas, export bar
 public/
 ├── fonts/                # self-hosted Inter, Anybody and Material Symbols
 ├── _headers              # security and caching headers for Cloudflare
@@ -92,7 +93,7 @@ e2e/                      # end-to-end suite (Puppeteer + installed Chrome)
 ## Quality
 
 - **CI:** every push and pull request runs the Prettier check, the strict type check, the unit tests and a production build ([workflow](.github/workflows/ci.yml)).
-- **End-to-end:** 67 checks in a real Chrome, including a real PNG export, validation, the template picker, persistence, privacy, the landing, the 404 page, layouts from 320 to 1920 px, accessible names and focus, and a clean console and network. See [`e2e/`](e2e/).
+- **End-to-end:** 72 checks in a real Chrome, including a real PNG export, validation, the tabs and templates, persistence, privacy, the landing, the 404 page, layouts from 320 to 1920 px, accessible names and focus, and a clean console and network. See [`e2e/`](e2e/).
 - **Security:** a strict Content Security Policy limited to the app's own origin, HSTS, COOP and the usual hardening headers in [`public/_headers`](public/_headers). No runtime dependencies beyond Angular.
 - **Dependencies:** Dependabot opens grouped monthly updates.
 

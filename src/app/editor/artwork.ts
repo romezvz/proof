@@ -1,5 +1,5 @@
 /**
- * Artwork composition, shared by the live preview, the expanded preview and the PNG export.
+ * Artwork composition, shared by the live preview, the thumbnails, the landing and the PNG export.
  *
  * The base compositions are rebuilt from the reference PNGs in REFINAMIENTO_PROOF/plantillas:
  * every position, cap height, rule and gap below was measured on them, in the pixels of each
@@ -29,6 +29,8 @@ export type TemplateGroup = 'square' | 'horizontal' | 'originals';
 export interface TemplateInfo {
   id: TemplateId;
   group: TemplateGroup;
+  /** Data this template leaves out: the editor does not ask for it. */
+  without?: readonly ('day' | 'elev')[];
 }
 
 /**
@@ -39,12 +41,12 @@ export interface TemplateInfo {
 export const TEMPLATES: TemplateInfo[] = [
   { id: 'o1-day-block', group: 'originals' },
   { id: 'o2-triple-headline', group: 'originals' },
-  { id: 'o3-distance-block', group: 'originals' },
-  { id: '03-horizontal-run-edition', group: 'horizontal' },
-  { id: '04-day-banner', group: 'horizontal' },
-  { id: '04-horizontal-timing-bar', group: 'horizontal' },
+  { id: 'o3-distance-block', group: 'originals', without: ['day'] },
+  { id: '03-horizontal-run-edition', group: 'horizontal', without: ['elev'] },
+  { id: '04-day-banner', group: 'horizontal', without: ['elev'] },
+  { id: '04-horizontal-timing-bar', group: 'horizontal', without: ['day', 'elev'] },
   { id: '01-swiss-wide', group: 'square' },
-  { id: '07-split-timing', group: 'square' },
+  { id: '07-split-timing', group: 'square', without: ['elev'] },
   { id: '08-corner-grid', group: 'square' },
 ];
 
@@ -63,8 +65,6 @@ export interface ArtLabels {
   time: string;
   pace: string;
   elevation: string;
-  maxAltitude: string;
-  kcal: string;
 }
 
 /**
@@ -78,8 +78,6 @@ export interface ArtModel {
   time: string | null;
   pace: string | null;
   elev: string | null;
-  kcal: string | null;
-  maxAlt: string | null;
   labels: ArtLabels;
 }
 
@@ -97,17 +95,21 @@ export function loadArtFonts(): Promise<unknown> {
 
 let layer: HTMLCanvasElement | null = null;
 
-/** Draws the artwork on a transparent square canvas of any size. */
+/**
+ * Draws the artwork on a transparent canvas, as a square of `size` px with its corner at `origin`
+ * (the canvas is that same square, except in the editor's card and the template thumbnails).
+ */
 export function drawArtwork(
   ctx: CanvasRenderingContext2D,
   size: number,
   model: ArtModel,
   color: string,
   opacity: number,
+  origin = { x: 0, y: 0 },
 ): void {
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, size, size);
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   if (opacity < 1) {
     // Overlapping glyph edges and rules would add up their alpha: draw the artwork opaque on
     // a layer, then apply the opacity once.
@@ -115,7 +117,7 @@ export function drawArtwork(
     layer.width = ctx.canvas.width;
     layer.height = ctx.canvas.height;
     const layerCtx = layer.getContext('2d')!;
-    drawArtwork(layerCtx, size, model, color, 1);
+    drawArtwork(layerCtx, size, model, color, 1, origin);
     ctx.globalAlpha = opacity;
     ctx.drawImage(layer, 0, 0);
     ctx.restore();
@@ -128,11 +130,40 @@ export function drawArtwork(
   const group = templateInfo(model.template).group;
   const frame = FRAMES[group];
   const s = frame.scale;
+  ctx.translate(origin.x, origin.y);
   ctx.scale(k, k);
   ctx.translate((EXPORT_SIZE - frame.w * s) / 2, (EXPORT_SIZE - frame.h * s) / 2);
   ctx.scale(s, s);
   COMPOSITIONS[model.template](ctx, model);
   ctx.restore();
+}
+
+/** Where the ink of the artwork is, as fractions of its square; null when nothing is drawn. */
+export function inkBox(model: ArtModel): { x: number; y: number; w: number; h: number } | null {
+  const size = 270;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
+  drawArtwork(ctx, size, model, '#000', 1);
+  const { data } = ctx.getImageData(0, 0, size, size);
+  let [left, top, right, bottom] = [size, size, -1, -1];
+  for (let i = 3; i < data.length; i += 4) {
+    if (data[i] < 16) continue;
+    const x = ((i - 3) / 4) % size;
+    const y = Math.floor((i - 3) / 4 / size);
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y);
+  }
+  if (right < 0) return null;
+  return {
+    x: left / size,
+    y: top / size,
+    w: (right - left + 1) / size,
+    h: (bottom - top + 1) / size,
+  };
 }
 
 /** Plain-text summary of the artwork, for the canvas's accessible name. */
@@ -144,8 +175,6 @@ export function describeArtwork(model: ArtModel): string {
     model.time && `${l.time} ${model.time}`,
     model.pace && `${l.pace} ${model.pace} /KM`,
     model.elev && `${l.elevation} ${model.elev} M`,
-    model.kcal && `${model.kcal} ${l.kcal}`,
-    model.maxAlt && `${l.maxAltitude} ${model.maxAlt} M`,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -396,7 +425,6 @@ const paceMarks = (p: string) => p.replace(':', '’') + '”';
 /** Pace in every artwork as running marks, 5’10” (Jose, 2026-12-09). */
 const pace = (m: ArtModel) => m.pace && paceMarks(m.pace);
 const metres = (v: string | null) => v && `${v} M`;
-const kcal = (m: ArtModel) => m.kcal && `${m.kcal} ${m.labels.kcal}`;
 /** 51:43 → «51M 43S», 55:00 → «55M», 1:09:12 → «1H 9M». */
 const hms = (t: string) => {
   const [a, b, c] = t.split(':').map(Number);
@@ -422,24 +450,16 @@ const COMPOSITIONS: Record<TemplateId, (ctx: Ctx, m: ArtModel) => void> = {
       m.time && word(c, m.time, W9, 64, { ref: ['51:43', 192] }),
       m.pace && word(c, pace(m)!, W9, 64, { ref: ['5:10 /KM', 265] }),
     ]);
-    const small = present([
-      m.elev &&
-        word(c, `${m.labels.elevation} ${m.elev} M`, W7, 21, { ref: ['ELEVATION 98 M', 243] }),
-      kcal(m) && word(c, kcal(m)!, W7, 21, { ref: ['938 KCAL', 152] }),
-      m.maxAlt &&
-        word(c, `${m.labels.maxAltitude} ${m.maxAlt} M`, W7, 21, {
-          ref: ['MAX ALTITUDE 80 M', 323],
-        }),
-    ]);
-    // The small lines stack, so the row is as wide as the big values plus the widest line.
-    const groups = big.length + (small.length ? 1 : 0);
+    const small = m.elev
+      ? word(c, `${m.labels.elevation} ${m.elev} M`, W7, 21, { ref: ['ELEVATION 98 M', 243] })
+      : null;
+    const groups = big.length + (small ? 1 : 0);
     const dividers = Math.max(0, groups - 1) * (26 + 3 + 29);
-    const rowW = big.reduce((s, b) => s + b.w, 0) + Math.max(0, ...small.map((s) => s.w));
+    const rowW = big.reduce((s, b) => s + b.w, 0) + (small?.w ?? 0);
     const k = rowW + dividers > R - 74 ? (R - 74 - dividers) / rowW : 1;
     const bigFit = big.map((b) => b.scaled(k));
-    const smallFit = small.map((s) => s.scaled(k));
-    const smallW = Math.max(0, ...smallFit.map((s) => s.w));
-    // The whole data row (values, stacked lines, dividers) shrinks about its bottom edge.
+    const smallFit = small?.scaled(k);
+    // The whole data row (values, elevation, dividers) shrinks about its bottom edge.
     const dataTop = 781 - 80 * k;
     const divider = (x: number, dy: number) => rule(c, x, dataTop + dy, 3, 81 * k);
 
@@ -471,14 +491,12 @@ const COMPOSITIONS: Record<TemplateId, (ctx: Ctx, m: ArtModel) => void> = {
             b.draw(c, x, 772 + dy);
             x += b.w;
           });
-          if (smallFit.length) {
+          if (smallFit) {
             if (bigFit.length) {
               divider(x + 26, dy);
               x += 58;
             }
-            const first = 781 - 40 * k + ((smallFit.length - 1) * -29 * k + 21 * k) / 2;
-            smallFit.forEach((s, i) => s.draw(c, x, first + i * 29 * k + dy));
-            x += smallW;
+            smallFit.draw(c, x, 781 - 40 * k + (21 * k) / 2 + dy);
           }
         }),
         rise: 80 * (1 - k),
@@ -491,15 +509,15 @@ const COMPOSITIONS: Record<TemplateId, (ctx: Ctx, m: ArtModel) => void> = {
     const day = m.day
       ? word(c, m.day, W9, 158, { ref: ['WEDNESDAY', 956], fill: 956, max: 956 })
       : null;
-    // Three equal sections under the rule (68–1013), as O1: words left-aligned, distance and
-    // calories centred, time and pace right-aligned. Figures in the wide black face, words in the
+    // Three equal sections under the rule (68–1013), as O1: words left-aligned, distance
+    // centred, time and pace right-aligned. Figures in the wide black face, words in the
     // wide face, one size for all (shrunk together if a section overflows). Each section keeps
     // its first line filled first.
     const cell = (text: string | null | undefined, face: Face) =>
       text ? word(c, text, face, 31) : null;
     let cols = [
       present([cell(m.labels.workout, W7), cell(m.labels.run, W7)]),
-      present([cell(km(m), W9), cell(kcal(m), W9)]),
+      present([cell(km(m), W9)]),
       present([cell(m.time, W9), cell(pace(m), W9)]),
     ];
     const section = 945 / 3;
@@ -631,18 +649,6 @@ const COMPOSITIONS: Record<TemplateId, (ctx: Ctx, m: ArtModel) => void> = {
     const labelBase = 638 + 26 * kl;
     const valueBase = labelBase + 22 + Math.max(0, ...fitted.map((col) => col.value.height));
     const grow = valueBase - 751;
-    const [cal, maxAlt] = squeeze(
-      [
-        kcal(m) ? word(c, kcal(m)!, W7, 33, { ref: ['938 KCAL', 172] }) : null,
-        m.maxAlt
-          ? word(c, `${m.labels.maxAltitude} ${m.maxAlt} M`, W7, 33, {
-              ref: ['MAX ALTITUDE 80 M', 380],
-            })
-          : null,
-      ],
-      60,
-      937,
-    );
     flow(c, [
       row(
         182,
@@ -655,7 +661,7 @@ const COMPOSITIONS: Record<TemplateId, (ctx: Ctx, m: ArtModel) => void> = {
         [day, run],
       ),
       row(286, 546, dist, (c, dy) => dist!.draw(c, 71, 546 + dy), [dist]),
-      row(600, 604, fitted.length || cal || maxAlt, (c, dy) => rule(c, 74, 600 + dy, 935, 4)),
+      row(600, 604, fitted.length, (c, dy) => rule(c, 74, 600 + dy, 935, 4)),
       row(638, valueBase, fitted.length, (c, dy) =>
         fitted.forEach((col, i) => {
           if (i && i === last) {
@@ -667,20 +673,8 @@ const COMPOSITIONS: Record<TemplateId, (ctx: Ctx, m: ArtModel) => void> = {
           }
         }),
       ),
-      // The rows below keep their reference gaps (36 px to the rule) from the taller value row.
-      row(787 + grow, 790 + grow, fitted.length && (cal || maxAlt), (c, dy) =>
-        rule(c, 74, 787 + grow + dy, 935, 3),
-      ),
-      row(
-        822 + grow,
-        855 + grow,
-        cal || maxAlt,
-        (c, dy) => {
-          cal?.draw(c, 73, 855 + grow + dy);
-          maxAlt?.drawRight(c, 1010, 855 + grow + dy);
-        },
-        [cal, maxAlt],
-      ),
+      // Room the reference kept for a last line, now unused: it holds the block where it was.
+      row(822 + grow, 855 + grow, false, () => undefined),
     ]);
   },
 

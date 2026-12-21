@@ -68,7 +68,7 @@ function hsvToHex({ h, s, v }: Hsv): string {
         round(hsv().v * 100) +
         ' %'
       "
-      class="relative h-36 rounded cursor-crosshair touch-none select-none focus-ring"
+      class="relative h-36 lg:h-28 rounded cursor-crosshair touch-none select-none focus-ring"
       [style.background-color]="hueColor()"
       (pointerdown)="startArea($event, area)"
       (pointermove)="moveArea($event, area)"
@@ -92,17 +92,17 @@ function hsvToHex({ h, s, v }: Hsv): string {
       [value]="round(hsv().h)"
       (input)="onHue($event)"
       [attr.aria-label]="t.hue"
-      class="hue-range w-full h-6 rounded-full appearance-none cursor-pointer focus-ring"
+      class="hue-range w-full h-11 -my-2.5 mouse:h-6 mouse:my-0 rounded-full bg-transparent appearance-none cursor-pointer focus-ring"
     />
 
     <div class="flex items-center gap-sm">
       <span
-        class="w-9 h-9 rounded shrink-0 border border-light-divider dark:border-dark-divider"
+        class="w-11 h-11 mouse:w-9 mouse:h-9 rounded shrink-0 border border-light-divider dark:border-dark-divider"
         [style.background-color]="store.customColor()"
         aria-hidden="true"
       ></span>
       <label
-        class="flex-1 flex items-center gap-xs min-h-[36px] px-sm rounded bg-light-surface dark:bg-dark-surface border focus-within:ring-2 focus-within:ring-light-primary dark:focus-within:ring-dark-primary"
+        class="flex-1 flex items-center gap-xs min-h-[44px] mouse:min-h-[36px] px-sm rounded bg-light-surface dark:bg-dark-surface border focus-within:ring-2 focus-within:ring-light-primary dark:focus-within:ring-dark-primary"
         [class]="
           hexInvalid()
             ? 'border-light-error dark:border-dark-error'
@@ -135,7 +135,17 @@ function hsvToHex({ h, s, v }: Hsv): string {
   `,
   styles: `
     .hue-range {
-      background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+      --hues: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+    }
+    .hue-range::-webkit-slider-runnable-track {
+      height: 24px;
+      border-radius: 9999px;
+      background: var(--hues);
+    }
+    .hue-range::-moz-range-track {
+      height: 24px;
+      border-radius: 9999px;
+      background: var(--hues);
     }
     .hue-range::-webkit-slider-thumb {
       appearance: none;

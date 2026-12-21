@@ -34,7 +34,7 @@ export function parseTime(text: string): number | null {
   return null;
 }
 
-/** Optional whole number (elevation, calories). Empty means "no value". */
+/** Optional whole number (elevation). Empty means "no value". */
 export function parseInteger(text: string): number | null {
   const clean = text.trim();
   if (!/^\d{1,5}$/.test(clean)) return null;

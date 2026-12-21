@@ -203,8 +203,6 @@ export class Landing {
       time: formatDuration(seconds),
       pace: formatDuration(paceSeconds(distance, seconds)),
       elev: null,
-      kcal: null,
-      maxAlt: null,
       labels: this.i18n.t().art,
     }));
   });

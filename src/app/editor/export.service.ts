@@ -4,7 +4,7 @@ import { download, fileName, renderPng } from './export';
 
 export type ExportState = 'idle' | 'exporting' | 'done' | 'failed' | 'invalid';
 
-/** Export flow shared by the editor's action bar and the expanded preview. */
+/** Export flow of the editor's action bar. */
 @Injectable({ providedIn: 'root' })
 export class ExportService {
   private readonly store = inject(EditorStore);

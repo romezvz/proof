@@ -1,7 +1,7 @@
-import { Component, ElementRef, inject, signal, viewChildren } from '@angular/core';
-import { LANGS, Lang } from '../core/i18n';
+import { Component, inject } from '@angular/core';
 import { LanguageService } from '../core/language.service';
 import { ThemeService } from '../core/theme.service';
+import { LanguageMenu } from './language-menu';
 
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary';
@@ -9,73 +9,10 @@ const FOCUS_RING =
 /** EN/ES/CA menu and sun/moon theme switch, shared by the editor header and the landing. */
 @Component({
   selector: 'app-preferences',
-  host: {
-    class: 'flex items-center shrink-0 -mr-md',
-    '(document:click)': 'onDocumentClick($event)',
-    '(document:keydown.escape)': 'closeMenu(true)',
-  },
+  imports: [LanguageMenu],
+  host: { class: 'flex items-center shrink-0 -mr-md' },
   template: `
-    <div class="relative">
-      <button
-        #langButton
-        type="button"
-        [attr.aria-label]="i18n.t().languageButton"
-        aria-haspopup="menu"
-        [attr.aria-expanded]="open()"
-        aria-controls="lang-menu"
-        (click)="toggleMenu()"
-        (keydown.arrowDown)="openMenu($event)"
-        class="min-h-[44px] px-md rounded hover:bg-light-surface-secondary dark:hover:bg-dark-surface-secondary text-light-on-surface dark:text-dark-on-surface font-label text-label-md font-semibold inline-flex items-center gap-xs ${FOCUS_RING}"
-        [class]="open() ? 'bg-light-surface-secondary dark:bg-dark-surface-secondary' : ''"
-      >
-        <span>{{ i18n.lang().toUpperCase() }}</span>
-        <svg
-          class="size-4 text-light-text-secondary dark:text-dark-text-secondary"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </button>
-
-      @if (open()) {
-        <div
-          id="lang-menu"
-          role="menu"
-          [attr.aria-label]="i18n.t().language"
-          (keydown)="onMenuKey($event)"
-          class="absolute right-0 top-full mt-xs w-44 rounded bg-light-surface dark:bg-dark-surface border border-light-divider dark:border-dark-divider p-xs z-40 flex flex-col gap-xs"
-        >
-          @for (option of langs; track option.lang) {
-            @let active = option.lang === i18n.lang();
-            <button
-              #langItem
-              type="button"
-              role="menuitemradio"
-              [attr.aria-checked]="active"
-              [attr.lang]="option.lang"
-              (click)="choose(option.lang)"
-              class="min-h-[40px] w-full px-sm rounded-sm text-light-on-surface dark:text-dark-on-surface font-label text-label-sm flex items-center justify-between ${FOCUS_RING}"
-              [class]="
-                active
-                  ? 'bg-light-surface-secondary dark:bg-dark-surface-secondary font-semibold'
-                  : 'hover:bg-light-surface-secondary dark:hover:bg-dark-surface-secondary'
-              "
-            >
-              <span>{{ option.label }}</span>
-              @if (active) {
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
-              }
-            </button>
-          }
-        </div>
-      }
-    </div>
+    <app-language-menu />
 
     <button
       type="button"
@@ -116,56 +53,4 @@ const FOCUS_RING =
 export class Preferences {
   protected readonly i18n = inject(LanguageService);
   protected readonly theme = inject(ThemeService);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly items = viewChildren<ElementRef<HTMLButtonElement>>('langItem');
-  private readonly button = viewChildren<ElementRef<HTMLButtonElement>>('langButton');
-  protected readonly langs = LANGS;
-  protected readonly open = signal(false);
-
-  protected toggleMenu(): void {
-    if (this.open()) this.closeMenu(false);
-    else this.openMenu();
-  }
-
-  protected openMenu(event?: Event): void {
-    event?.preventDefault();
-    this.open.set(true);
-    // Focus the active language once the menu is rendered.
-    setTimeout(() => {
-      const index = this.langs.findIndex((l) => l.lang === this.i18n.lang());
-      this.items()[index]?.nativeElement.focus();
-    });
-  }
-
-  protected closeMenu(restoreFocus: boolean): void {
-    if (!this.open()) return;
-    this.open.set(false);
-    if (restoreFocus) this.button()[0]?.nativeElement.focus();
-  }
-
-  protected choose(lang: Lang): void {
-    this.i18n.set(lang);
-    this.closeMenu(true);
-  }
-
-  protected onMenuKey(event: KeyboardEvent): void {
-    const items = this.items().map((i) => i.nativeElement);
-    const current = items.indexOf(document.activeElement as HTMLButtonElement);
-    const move = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-    if (move) {
-      event.preventDefault();
-      items[(current + move + items.length) % items.length]?.focus();
-    } else if (event.key === 'Home' || event.key === 'End') {
-      event.preventDefault();
-      items[event.key === 'Home' ? 0 : items.length - 1]?.focus();
-    } else if (event.key === 'Tab') {
-      this.closeMenu(false);
-    }
-  }
-
-  protected onDocumentClick(event: MouseEvent): void {
-    if (this.open() && !this.host.nativeElement.contains(event.target as Node)) {
-      this.closeMenu(false);
-    }
-  }
 }

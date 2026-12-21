@@ -50,7 +50,7 @@
   font-display: swap;
   src: url(/fonts/anybody-text-800-latin.woff2) format('woff2');
 }
-/* Only the icons the editor uses (check, close, dark_mode, expand_less, expand_more, light_mode, open_in_full). */
+/* Subset of the icon font: the editor uses add, check, expand_less and expand_more. */
 @font-face {
   font-family: 'Material Symbols Outlined';
   font-style: normal;

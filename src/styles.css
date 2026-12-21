@@ -15,23 +15,6 @@
 /* Copied from the Stitch export (shared <style> block); in the components layer so utilities can override it. */
 @layer components {
   /*
-   * Mobile and tablet (< 1024 px) live preview. The pane takes whatever height the controls leave
-   * free, but never less than the minimum (34 % of the screen, as wide as the column allows), so
-   * on short phones the controls scroll and on tall screens the canvas grows instead of leaving a
-   * gap. The canvas is the largest square that fits the pane, up to 560 px: the width of the controls
-   * column, so its edges line up with the fields and the export button.
-   */
-  .preview-pane {
-    flex: 1 1 0%;
-    min-height: calc(clamp(72px, min(calc(100vw - 48px), 34dvh), 382px) + 16px);
-    container-type: size;
-  }
-  .preview-size {
-    width: min(100cqw, 100cqh, 560px);
-    height: min(100cqw, 100cqh, 560px);
-  }
-
-  /*
    * Landing stage. Every template is drawn in a 1080 px square; the stage shows the 968 x 520 window
    * of it that holds the ink of the landing templates, as wide as the column and never so tall that it pushes the call to
    * action off the screen (380 px, or 360 on desktop, is the height of everything else).
@@ -113,11 +96,35 @@
     vertical-align: middle;
   }
 
-  /* Transparency grid of the preview stage (Stitch .bg-checkerboard). Never exported. */
-  .bg-checkerboard {
-    background-color: #3a3a3a;
-    background-image: repeating-conic-gradient(#3a3a3a 0% 25%, #484848 0% 50%);
-    background-size: 16px 16px;
+  /*
+   * Language menu (ui/language-menu.ts), the same in PROOF, AXIS and LORE: a floating sheet at the
+   * bottom on phones; from 768 px, a popover under its button (--top and --left, set on open).
+   */
+  .language-dialog {
+    @apply m-0 max-w-none overflow-visible border-0 bg-transparent p-0;
+    position: fixed;
+    inset: auto 0 0;
+    width: min(calc(100% - 32px), 358px);
+    margin: 0 auto;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .language-dialog::backdrop {
+    background: rgb(23 23 23 / 0.25);
+  }
+  .dark .language-dialog::backdrop {
+    background: rgb(0 0 0 / 0.5);
+  }
+  @media (min-width: 768px) {
+    .language-dialog {
+      inset: var(--top) auto auto var(--left);
+      width: 176px;
+      margin: 0;
+      padding: 0;
+    }
+    .language-dialog::backdrop,
+    .dark .language-dialog::backdrop {
+      background: transparent;
+    }
   }
 
   /* Scroll areas: a thin 8 px bar in the theme's colours; its space is always reserved. */
@@ -145,6 +152,56 @@
   /* Focus ring repeated on every Stitch control. */
   .focus-ring {
     @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary;
+  }
+
+  /* Opacity: an 8 px track with a 44 px touch area; compact with a mouse. */
+  .slider {
+    --track: #e5e5e5;
+    --knob: #171717;
+    @apply -my-2.5 h-11 w-full cursor-pointer appearance-none rounded-full bg-transparent mouse:my-0 mouse:h-6;
+  }
+  .dark .slider {
+    --track: #353535;
+    --knob: #e8e5dc;
+  }
+  .slider::-webkit-slider-runnable-track {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--track);
+  }
+  .slider::-moz-range-track {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--track);
+  }
+  .slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    margin-top: -4px;
+    border-radius: 9999px;
+    background: var(--knob);
+  }
+  .slider::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--knob);
+  }
+
+  .field-label {
+    @apply font-label text-label-sm text-light-text-secondary dark:text-dark-text-secondary;
+  }
+
+  /* Template strip: swiped on touch, so its bar only shows where there is a mouse. */
+  .template-strip {
+    scrollbar-width: none;
+  }
+  @media (pointer: fine) {
+    .template-strip {
+      scrollbar-width: thin;
+    }
   }
 
   /* Stitch text input. */

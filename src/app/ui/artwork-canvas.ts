@@ -11,11 +11,12 @@ import {
   DestroyRef,
 } from '@angular/core';
 import { EditorStore } from '../editor/editor.store';
-import { ArtModel, describeArtwork, drawArtwork, loadArtFonts } from '../editor/artwork';
+import { ArtModel, describeArtwork, drawArtwork, inkBox, loadArtFonts } from '../editor/artwork';
 import { LanguageService } from '../core/language.service';
 
 /**
- * Live artwork on a canvas that fills its square host. Uses the same drawing code as the PNG
+ * Live artwork on a canvas that fills its host: the whole square or, with `fit`, only its ink,
+ * centred and as large as the host allows (the editor card and the thumbnails). Uses the same drawing code as the PNG
  * export, so what is seen is what gets exported. The backdrop is the host's CSS background.
  * Shows the editor's artwork unless it is given one (the landing).
  */
@@ -33,6 +34,7 @@ export class ArtworkCanvas {
   /** Artwork and colour to draw; by default, the ones in the editor. */
   readonly model = input<ArtModel>();
   readonly color = input<string>();
+  readonly fit = input(false);
 
   private readonly store = inject(EditorStore);
   private readonly i18n = inject(LanguageService);
@@ -43,6 +45,10 @@ export class ArtworkCanvas {
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly art = computed(() => this.model() ?? this.store.art());
+  private readonly ink = computed(() => {
+    this.fontsReady();
+    return this.fit() ? inkBox(this.art()) : null;
+  });
   protected readonly label = computed(() =>
     this.i18n.t().artworkAlt.replace('{text}', describeArtwork(this.art())),
   );
@@ -67,13 +73,24 @@ export class ArtworkCanvas {
       if (!w || !h) return;
       const el = this.canvas().nativeElement;
       const pw = Math.round(w * dpr);
-      const ph = pw;
+      const ph = this.fit() ? Math.round(h * dpr) : pw;
       if (el.width !== pw || el.height !== ph) {
         el.width = pw;
         el.height = ph;
       }
       const ctx = el.getContext('2d');
-      if (ctx) drawArtwork(ctx, pw, art, color, opacity);
+      if (!ctx) return;
+      const ink = this.ink();
+      if (!ink) {
+        drawArtwork(ctx, pw, art, color, opacity);
+        return;
+      }
+      // The square is never wider than the host, so a lone small figure keeps its proportion.
+      const size = Math.min((pw * 0.86) / ink.w, (ph * 0.74) / ink.h, pw);
+      drawArtwork(ctx, size, art, color, opacity, {
+        x: pw / 2 - (ink.x + ink.w / 2) * size,
+        y: ph / 2 - (ink.y + ink.h / 2) * size,
+      });
     });
   }
 }

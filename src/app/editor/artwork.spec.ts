@@ -25,12 +25,12 @@ describe('template catalogue', () => {
     expect(templateInfo(DEFAULT_TEMPLATE).group).toBe('originals');
   });
 
-  it('names every template in every language, each section numbered from 01', () => {
-    for (const dict of Object.values(DICTIONARIES))
-      for (const t of TEMPLATES) expect(dict.templates[t.id]).toMatch(/^(0\d|O\d) \S/);
-    expect(
-      TEMPLATES.filter((t) => t.group === 'square').map((t) => DICTIONARIES.es.templates[t.id]),
-    ).toEqual(['01 Suizo ancho', '02 Tiempo y ritmo', '03 Rejilla de esquinas']);
+  it('names every template in every language, without repeating a name', () => {
+    for (const dict of Object.values(DICTIONARIES)) {
+      const names = TEMPLATES.map((t) => dict.templates[t.id]);
+      expect(names.every(Boolean)).toBe(true);
+      expect(new Set(names).size).toBe(TEMPLATES.length);
+    }
   });
 
   it('has no repeated ids', () => {
@@ -46,9 +46,7 @@ describe('describeArtwork', () => {
       distance: '10.00',
       time: '51:43',
       pace: '5:10',
-      elev: null,
-      kcal: '938',
-      maxAlt: null,
+      elev: '98',
       labels: {
         run: 'CÓRRER',
         workout: 'SESSIÓ',
@@ -56,10 +54,8 @@ describe('describeArtwork', () => {
         time: 'TEMPS',
         pace: 'RITME',
         elevation: 'DESNIVELL',
-        maxAltitude: 'ALTITUD MÀX.',
-        kcal: 'KCAL',
       },
     });
-    expect(text).toBe('DIMECRES · 10.00 KM · TEMPS 51:43 · RITME 5:10 /KM · 938 KCAL');
+    expect(text).toBe('DIMECRES · 10.00 KM · TEMPS 51:43 · RITME 5:10 /KM · DESNIVELL 98 M');
   });
 });

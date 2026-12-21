@@ -40,6 +40,13 @@
     />
     <meta name="twitter:card" content="summary_large_image" />
     <script>
+      // The browser may offer to install the app before it has started: kept for InstallService.
+      addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault();
+        window.installEvent = event;
+      });
+    </script>
+    <script>
       // Saved preferences (localStorage), applied before first paint. Defaults: light, English.
       (function () {
         try {
@@ -80,7 +87,7 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="apple-mobile-web-app-title" content="proof." />
+    <meta name="apple-mobile-web-app-title" content="PROOF" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   </head>

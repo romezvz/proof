@@ -10,8 +10,6 @@ module.exports = {
         'off-white': '#F0EFE9',
         ash: '#D4D4D4',
         silver: '#BEBFBD',
-        'backdrop-dark': '#111111',
-        'backdrop-light': '#FFFFFF',
         'light-surface': '#FFFFFF',
         'light-surface-secondary': '#F5F5F5',
         'light-divider': '#E5E5E5',
@@ -61,9 +59,18 @@ module.exports = {
       },
       fontSize: {
         'extended-lg': ['44px', { lineHeight: '46px', letterSpacing: '-1px', fontWeight: '800' }],
-        'extended-lg-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '800' }],
-        'condensed-lg': ['40px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
-        'condensed-lg-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'extended-lg-mobile': [
+          '32px',
+          { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '800' },
+        ],
+        'condensed-lg': [
+          '40px',
+          { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' },
+        ],
+        'condensed-lg-mobile': [
+          '32px',
+          { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' },
+        ],
         'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
         'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
         'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
@@ -82,5 +89,26 @@ module.exports = {
       },
     },
   },
-  plugins: [require('@tailwindcss/forms'), require('@tailwindcss/container-queries')],
+  plugins: [
+    require('@tailwindcss/forms'),
+    require('@tailwindcss/container-queries'),
+    // Compact controls only where there is a mouse: on touch screens they keep their 44 px.
+    ({ addVariant }) => addVariant('mouse', '@media (min-width: 768px) and (pointer: fine)'),
+    // Artwork beside the controls: desktop, and phones held sideways.
+    ({ addVariant }) =>
+      addVariant('split', [
+        '@media (min-width: 1024px), (min-width: 560px) and (max-height: 500px)',
+      ]),
+    // Where the footer shows (not on low desktop windows nor on phones held sideways), and the low
+    // phones where it takes less room.
+    ({ addVariant }) =>
+      addVariant('foot', [
+        '@media (min-height: 701px), (max-width: 1023px) and (min-height: 501px)',
+      ]),
+    ({ addVariant }) =>
+      addVariant(
+        'low',
+        '@media (max-width: 1023px) and (min-height: 501px) and (max-height: 700px)',
+      ),
+  ],
 };

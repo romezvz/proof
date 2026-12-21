@@ -15,15 +15,15 @@ import {
   parseTime,
   timeError,
 } from './activity';
-import { ArtModel, DEFAULT_TEMPLATE, TemplateId } from './artwork';
+import { ArtModel, DEFAULT_TEMPLATE, TemplateId, templateInfo } from './artwork';
 
-export type OptionalMetric = 'elev' | 'cal' | 'maxElev';
 /** Weekday select value for a custom text instead of a weekday (Jose, 2026-12-09). */
 export const CUSTOM_DAY = 7;
 /** Longest custom day text: the templates shrink it to fit, this keeps it a headline. */
 export const CUSTOM_DAY_MAX = 28;
 
-export type Metric = 'weekday' | 'distance' | 'time' | 'pace' | OptionalMetric;
+/** Data that can be hidden. Elevation needs no switch: leaving it empty hides it. */
+export type Metric = 'weekday' | 'distance' | 'time' | 'pace';
 
 /** Artwork colour presets of the final Stitch export; Bone is the initial one. */
 export const PRESETS = [
@@ -44,9 +44,6 @@ const ALL_VISIBLE: Record<Metric, boolean> = {
   distance: true,
   time: true,
   pace: true,
-  elev: true,
-  cal: true,
-  maxElev: true,
 };
 
 /**
@@ -66,8 +63,6 @@ export class EditorStore {
   /** Free text for the day slot (a race name, «CURSA DE LA MERCÈ»…), used when weekday is CUSTOM_DAY. */
   readonly customDayText = signal('');
   readonly elevText = signal('');
-  readonly calText = signal('');
-  readonly maxElevText = signal('');
 
   // Template and style.
   readonly template = signal<TemplateId>(DEFAULT_TEMPLATE);
@@ -89,15 +84,6 @@ export class EditorStore {
     distance: distanceError(this.distanceText()),
     time: timeError(this.timeText()),
     elev: integerError(this.elevText()),
-    cal: integerError(this.calText()),
-    maxElev: integerError(this.maxElevText()),
-  }));
-
-  /** Optional metrics with a valid value: only these get a visibility switch. */
-  readonly optionalValues = computed<Record<OptionalMetric, number | null>>(() => ({
-    elev: parseInteger(this.elevText()),
-    cal: parseInteger(this.calText()),
-    maxElev: parseInteger(this.maxElevText()),
   }));
 
   readonly color = computed(() => {
@@ -105,28 +91,42 @@ export class EditorStore {
     return choice === 'custom' ? this.customColor() : PRESETS.find((p) => p.id === choice)!.hex;
   });
 
+  /** Whether the artwork reads better on a dark backdrop than on a light one (WCAG luminance). */
+  readonly onDark = computed(() => {
+    const hex = this.color();
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18;
+  });
+
   readonly requiredValid = computed(() => this.distance() !== null && this.seconds() !== null);
   readonly canExport = computed(() => this.requiredValid() && this.opacity() > 0);
 
-  readonly art = computed<ArtModel>(() => {
+  /** Data the current template leaves out. */
+  readonly without = computed(() => templateInfo(this.template()).without ?? []);
+
+  readonly art = computed(() => this.artFor(this.template()));
+
+  /** The user's artwork in any template (the current one, and the thumbnails). */
+  artFor(template: TemplateId): ArtModel {
     const lang = this.i18n.lang();
     const vis = this.visible();
-    const optional = this.optionalValues();
     const distance = this.distance();
     const seconds = this.seconds();
-    const value = (on: boolean, n: number | null) => (on && n !== null ? artInteger(n) : null);
+    const elev = parseInteger(this.elevText());
+    const without = templateInfo(template).without ?? [];
     return {
-      template: this.template(),
-      day: vis.weekday ? this.dayText(lang) : null,
+      template,
+      day: vis.weekday && !without.includes('day') ? this.dayText(lang) : null,
       distance: vis.distance && distance !== null ? artDistance(distance) : null,
       time: vis.time && seconds !== null ? formatDuration(seconds) : null,
       pace: vis.pace ? this.pace() : null,
-      elev: value(vis.elev, optional.elev),
-      kcal: value(vis.cal, optional.cal),
-      maxAlt: value(vis.maxElev, optional.maxElev),
+      elev: elev !== null && !without.includes('elev') ? artInteger(elev) : null,
       labels: this.i18n.t().art,
     };
-  });
+  }
 
   constructor() {
     // A language change rewrites a valid distance with that language's decimal separator.
@@ -137,18 +137,6 @@ export class EditorStore {
       previous = lang;
       const d = untracked(this.distance);
       if (d !== null) this.distanceText.set(formatDistance(d, lang));
-    });
-
-    // Removing an optional value removes its switch; a new value starts visible again.
-    effect(() => {
-      const optional = this.optionalValues();
-      const vis = untracked(this.visible);
-      const reset = (Object.keys(optional) as OptionalMetric[]).filter(
-        (k) => optional[k] === null && !vis[k],
-      );
-      if (reset.length) {
-        this.visible.update((v) => ({ ...v, ...Object.fromEntries(reset.map((k) => [k, true])) }));
-      }
     });
   }
 

@@ -1,29 +1,19 @@
-import { Component, inject } from '@angular/core';
-import { LanguageService } from '../core/language.service';
+import { Component } from '@angular/core';
 import { Preferences } from './preferences';
 import { Wordmark } from './wordmark';
 
-/** Editor header: wordmark, tagline and preferences (Stitch header, 390 and 1440). */
+/** Editor header: wordmark and preferences, aligned with the 1152 px content as in AXIS and LORE. */
 @Component({
   selector: 'app-site-header',
   imports: [Preferences, Wordmark],
   host: {
     role: 'banner',
     class:
-      'sticky top-0 z-20 shrink-0 bg-light-surface dark:bg-dark-surface border-b border-light-divider dark:border-dark-divider px-[max(clamp(16px,20vw_-_48px,24px),calc((100%-560px)/2))] py-lg lg:px-xl flex items-center justify-between gap-sm lg:gap-lg',
+      'shrink-0 px-[clamp(16px,20vw_-_48px,24px)] py-lg md:px-[max(32px,calc((100%_-_1152px)/2))] flex items-center justify-between gap-sm',
   },
   template: `
-    <div class="flex items-center gap-md">
-      <h1 class="m-0 leading-none"><app-wordmark /></h1>
-      <span
-        class="hidden lg:inline font-label text-label-sm text-light-text-secondary dark:text-dark-text-secondary border-l border-light-divider dark:border-dark-divider pl-md"
-        >{{ i18n.t().tagline }}</span
-      >
-    </div>
-
+    <h1 class="m-0 leading-none"><app-wordmark /></h1>
     <app-preferences />
   `,
 })
-export class SiteHeader {
-  protected readonly i18n = inject(LanguageService);
-}
+export class SiteHeader {}

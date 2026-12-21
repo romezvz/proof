@@ -1,24 +1,20 @@
-import { Component, computed, inject, output, signal } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { LanguageService } from '../core/language.service';
 import { WEEKDAYS } from '../core/i18n';
-import {
-  CUSTOM_DAY,
-  CUSTOM_DAY_MAX,
-  EditorStore,
-  Metric,
-  OptionalMetric,
-  PRESETS,
-} from '../editor/editor.store';
-import { templateInfo } from '../editor/artwork';
+import { CUSTOM_DAY, CUSTOM_DAY_MAX, EditorStore, Metric, PRESETS } from '../editor/editor.store';
+import { TEMPLATES } from '../editor/artwork';
 import { ColorPicker } from './color-picker';
 import { TemplateThumb } from './template-thumb';
 
-type Field = 'distance' | 'time' | OptionalMetric;
+const TABS = ['data', 'template', 'style'] as const;
+type Tab = (typeof TABS)[number];
 
-/** Activity, Template and Style sections (same flow on mobile and desktop). */
+type Field = 'distance' | 'time' | 'elev';
+
+/** The editor's controls, one group at a time: Data, Template and Style (tabs like the ones in AXIS). */
 @Component({
   selector: 'app-editor-controls',
-  host: { class: 'flex flex-col gap-lg' },
+  host: { class: 'min-h-0 flex flex-col gap-lg split:flex-1' },
   imports: [ColorPicker, TemplateThumb],
   templateUrl: './editor-controls.html',
 })
@@ -26,9 +22,12 @@ export class EditorControls {
   protected readonly store = inject(EditorStore);
   protected readonly i18n = inject(LanguageService);
   protected readonly presets = PRESETS;
-  protected readonly current = computed(() => templateInfo(this.store.template()));
-  /** The template card asks the page to open the gallery. */
-  readonly changeTemplate = output<void>();
+  protected readonly templates = TEMPLATES;
+  protected readonly tabs = TABS;
+  protected readonly tab = signal<Tab>('data');
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly strip = viewChild<ElementRef<HTMLElement>>('strip');
 
   protected readonly moreOpen = signal(false);
   /** Fields left at least once: their errors show from then on. */
@@ -36,20 +35,17 @@ export class EditorControls {
 
   protected readonly weekdays = computed(() => WEEKDAYS[this.i18n.lang()]);
 
-  /** Visibility switches: fixed ones, then optional metrics that have a value. */
+  /** Data that can be hidden, among what the template shows. */
   protected readonly switches = computed(() => {
     const t = this.i18n.t();
-    const optional = this.store.optionalValues();
     const list: { metric: Metric; label: string }[] = [
-      { metric: 'weekday', label: t.showWeekday },
       { metric: 'distance', label: t.distance },
       { metric: 'time', label: t.time },
       { metric: 'pace', label: t.pace },
     ];
-    if (optional.elev !== null) list.push({ metric: 'elev', label: t.elevGain });
-    if (optional.cal !== null) list.push({ metric: 'cal', label: t.calories });
-    if (optional.maxElev !== null) list.push({ metric: 'maxElev', label: t.maxElev });
-    return list;
+    return this.store.without().includes('day')
+      ? list
+      : [{ metric: 'weekday' as Metric, label: t.day }, ...list];
   });
 
   /** Black or white, whichever reads better on the custom swatch. */
@@ -58,6 +54,33 @@ export class EditorControls {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
     return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#171717' : '#FFFFFF';
   });
+
+  constructor() {
+    // The strip opens on the current template, which may be past the edge of a phone.
+    effect(() => {
+      const strip = this.strip()?.nativeElement;
+      const current = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (strip && current)
+        strip.scrollLeft = current.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2;
+    });
+  }
+
+  /** Arrow keys, Home and End move between tabs. */
+  protected onTabKey(event: KeyboardEvent): void {
+    const at = TABS.indexOf(this.tab());
+    const last = TABS.length - 1;
+    const moves: Record<string, number> = {
+      ArrowRight: at === last ? 0 : at + 1,
+      ArrowLeft: at === 0 ? last : at - 1,
+      Home: 0,
+      End: last,
+    };
+    const next = moves[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    this.tab.set(TABS[next]);
+    this.host.nativeElement.querySelector<HTMLElement>('#tab-' + TABS[next])?.focus();
+  }
 
   protected error(field: Field): string | null {
     const code = this.store.errors()[field];
@@ -75,8 +98,6 @@ export class EditorControls {
       distance: this.store.distanceText,
       time: this.store.timeText,
       elev: this.store.elevText,
-      cal: this.store.calText,
-      maxElev: this.store.maxElevText,
     }[field];
     target.set(value);
   }

@@ -47,6 +47,7 @@ function defaultChrome() {
     await page.type(sel, value);
     await sleep(150);
   };
+  const described = () => page.$eval('main canvas', (c) => c.getAttribute('aria-label'));
   const canvasInk = () =>
     page.$eval('app-artwork-canvas canvas', (c) => {
       const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
@@ -55,6 +56,11 @@ function defaultChrome() {
       return { ink, h };
     });
   const pace = () => text('[role="status"][aria-live="polite"] span:last-child');
+
+  const tab = async (id) => {
+    await page.click('#tab-' + id);
+    await sleep(300);
+  };
 
   await page.setViewport({ width: 390, height: 844 });
 
@@ -66,7 +72,7 @@ function defaultChrome() {
   check('lang attribute', (await page.$eval('html', (h) => h.lang)) === 'en');
   const ink0 = await canvasInk();
   check('artwork drawn on canvas', ink0.ink > 50, `ink ${ink0.ink}`);
-  check('artwork description for screen readers', (await text('#artwork-description')).startsWith('Artwork:'));
+  check('artwork description for screen readers', (await described()).startsWith('Artwork:'));
 
   // 2. Inputs and validation
   check('default pace 5:30 /km', (await pace()) === '5:30 /km', await pace());
@@ -89,7 +95,7 @@ function defaultChrome() {
   const more = 'button[aria-controls="more-stats-panel"]';
   await page.click(more);
   await sleep(200);
-  check('more stats opens', (await page.$eval(more, (b) => b.getAttribute('aria-expanded'))) === 'true' && !(await page.$eval('#more-stats-panel', (e) => e.hidden)));
+  check('more stats opens', (await page.$eval(more, (b) => b.getAttribute('aria-expanded'))) === 'true' && (await page.$eval('#more-stats-panel', (e) => e.offsetHeight > 0)));
   await page.select('#more-stats-panel select', '7');
   await sleep(200);
   const custom = await page.$('#more-stats-panel input[maxlength]');
@@ -97,37 +103,88 @@ function defaultChrome() {
   if (custom) {
     await custom.type('Race day');
     await sleep(200);
-    check('custom day reaches the artwork', (await text('#artwork-description')).toUpperCase().includes('RACE DAY'));
+    check('custom day reaches the artwork', (await described()).toUpperCase().includes('RACE DAY'));
   }
+  const elev = '#more-stats-panel input[inputmode="numeric"]';
+  await setInput(elev, '122');
+  check('elevation reaches the artwork', (await described()).includes('122 M'));
+  await setInput(elev, '');
+  await page.focus(elev);
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace');
   await page.click(more);
+  await sleep(200);
+  check('more stats closes', await page.$eval('#more-stats-panel', (e) => e.offsetHeight === 0));
+  const chip = '[role="switch"][data-metric="weekday"]';
+  const chipOn = () => page.$eval(chip, (e) => e.getAttribute('aria-checked') === 'true');
+  check('4 rows can be shown or hidden', (await page.$$('[role="switch"]')).length === 4);
+  const shown = await described();
+  await page.click(chip);
+  await sleep(200);
+  check('hiding a row takes it off the artwork', !(await chipOn()) && (await described()) !== shown);
+  await page.click(chip);
+  await sleep(200);
+  check('showing it brings it back', (await chipOn()) && (await described()) === shown);
 
-  // 4. Template picker
-  const templateButton = 'app-editor-controls button[aria-haspopup="dialog"]';
-  await page.click(templateButton);
-  await sleep(400);
-  check('template picker opens as modal', await page.$eval('app-template-picker dialog', (d) => d.open));
-  const tplCount = await page.$$eval('app-template-picker [data-template]', (b) => b.length);
+  // 4. Tabs and templates
+  check('3 tabs, one selected', (await page.$$('[role="tab"]')).length === 3 && (await page.$$('[role="tab"][aria-selected="true"]')).length === 1);
+  await page.focus('#tab-data');
+  await page.keyboard.press('ArrowRight');
+  await sleep(300);
+  check('arrow keys change tab and keep focus', await page.$eval('#tab-template', (t) => t.getAttribute('aria-selected') === 'true' && t === document.activeElement));
+  const tplCount = await page.$$eval('[data-template]', (b) => b.length);
   check('9 templates', tplCount === 9, `${tplCount}`);
-  check('current template marked', (await page.$$('app-template-picker [aria-current="true"]')).length === 1);
-  const target = await page.$$eval('app-template-picker [data-template]', (b) => b.find((x) => !x.getAttribute('aria-current')).dataset.template);
+  check('current template marked', (await page.$$('[data-template][aria-pressed="true"]')).length === 1);
+  const cardBox = () => page.$eval('main > section', (e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); });
   const before = (await canvasInk()).h;
-  await page.click(`app-template-picker [data-template="${target}"]`);
-  await sleep(400);
-  check('choosing closes the picker', !(await page.$eval('app-template-picker dialog', (d) => d.open)));
-  check('focus returns to the trigger', await page.$eval(templateButton, (b) => b === document.activeElement));
-  check('artwork changes template', (await canvasInk()).h !== before);
-  await page.click(templateButton);
+  // Every control offered with a template changes what that template draws.
+  const idle = [];
+  for (const id of await page.$$eval('[data-template]', (b) => b.map((x) => x.dataset.template))) {
+    await page.$eval(`[data-template="${id}"]`, (b) => b.click());
+    await tab('data');
+    const full = (await canvasInk()).h;
+    for (const metric of await page.$$eval('[data-metric]', (b) => b.map((x) => x.dataset.metric))) {
+      const flip = () => page.$eval(`[data-metric="${metric}"]`, (b) => b.click());
+      await flip();
+      await sleep(60);
+      if ((await canvasInk()).h === full) idle.push(`${id} ${metric}`);
+      await flip();
+    }
+    if (await page.$(elev)) {
+      const set = (v) => page.$eval(elev, (e, x) => { e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); }, v);
+      await set('122');
+      await sleep(60);
+      if ((await canvasInk()).h === full) idle.push(`${id} elev`);
+      await set('');
+    }
+    await tab('template');
+  }
+  check('no template offers data it does not draw', idle.length === 0, idle.join(', '));
+  await page.click('[data-template]:nth-of-type(1)');
+  await page.click('[data-template]:nth-of-type(2)');
   await sleep(300);
-  await page.keyboard.press('Escape');
-  await sleep(300);
-  check('Escape closes the picker', !(await page.$eval('app-template-picker dialog', (d) => d.open)));
+  check('choosing changes the artwork', (await canvasInk()).h !== before && (await page.$eval('[data-template]:nth-of-type(2)', (b) => b.getAttribute('aria-pressed'))) === 'true');
+  const boxes = [await cardBox()];
+  await tab('style');
+  boxes.push(await cardBox());
+  await tab('data');
+  boxes.push(await cardBox());
+  await tab('template');
+  await page.$eval('[data-template]:last-of-type', (b) => b.click());
+  await tab('style');
+  await tab('template');
+  check('the artwork stays put between tabs', new Set(boxes).size === 1, boxes.join(' '));
+  check('the strip opens on the current template', await page.$eval('[data-template][aria-pressed="true"]', (b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }));
 
-  // 5. Style: presets, custom colour, opacity, switches
+  // 5. Style: presets, custom colour, opacity
+  await tab('style');
+  const card = () => page.$eval('main > section', (e) => getComputedStyle(e).backgroundColor);
+  const darkCard = await card();
   const radios = await page.$$('[role="radiogroup"] [role="radio"]');
   check('5 colour choices', radios.length === 5);
   await radios[2].click();
   await sleep(200);
   check('preset selects', (await radios[2].evaluate((r) => r.getAttribute('aria-checked'))) === 'true');
+  check('dark artwork gets a light card', (await card()) !== darkCard);
   await radios[4].click();
   await sleep(300);
   check('custom colour opens the picker', (await page.$('#custom-picker-panel')) !== null);
@@ -147,30 +204,13 @@ function defaultChrome() {
   const range = '#opacity-slider';
   await page.$eval(range, (r) => { r.value = '0'; r.dispatchEvent(new Event('input', { bubbles: true })); });
   await sleep(200);
-  check('opacity 0 blocks export with a note', (await page.$('#opacity-zero')) !== null && (await page.$eval('app-export-bar > button', (b) => b.disabled)));
+  check('opacity 0 blocks export with a note', /transparent/.test(await text('app-export-bar [role="status"]')) && (await page.$eval('app-export-bar > button', (b) => b.disabled)));
   await page.$eval(range, (r) => { r.value = '100'; r.dispatchEvent(new Event('input', { bubbles: true })); });
   await sleep(200);
-  const switches = await page.$$('[role="switch"]');
-  check('metric switches present', switches.length >= 4, `${switches.length}`);
-  const s0 = await switches[0].evaluate((s) => s.getAttribute('aria-checked'));
-  await switches[0].click();
-  await sleep(200);
-  check('switch toggles', (await switches[0].evaluate((s) => s.getAttribute('aria-checked'))) !== s0);
-  await switches[0].click();
 
-  // 6. Expanded preview
-  await page.click('button[aria-describedby="artwork-description"]');
-  await sleep(400);
-  check('expanded preview opens', await page.$eval('app-expanded-preview dialog', (d) => d.open));
-  const backdrops = await page.$$('app-expanded-preview [aria-pressed]');
-  check('3 backdrops', backdrops.length === 3);
-  await backdrops[2].click();
-  await sleep(200);
-  check('backdrop switches', (await backdrops[2].evaluate((b) => b.getAttribute('aria-pressed'))) === 'true');
-  await page.keyboard.press('Escape');
-  await sleep(300);
-  check('Escape closes the preview', !(await page.$eval('app-expanded-preview dialog', (d) => d.open)));
-  check('focus returns to the artwork', await page.$eval('button[aria-describedby="artwork-description"]', (b) => b === document.activeElement));
+  // 6. One screen
+  check('nothing opens over the editor', (await page.$$('main [aria-haspopup]')).length === 0);
+  check('the hint says what is exported', (await text('app-export-bar [role="status"]')) === 'Transparent PNG · 1080 × 1080');
 
   // 7. Export a real PNG
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-e2e-'));
@@ -188,13 +228,13 @@ function defaultChrome() {
     const w = png.readUInt32BE(16), h = png.readUInt32BE(20), colourType = png[25];
     check('PNG is 1080 × 1080 with alpha', w === 1080 && h === 1080 && colourType === 6, `${w}×${h} type ${colourType}`);
   }
-  check('export status announced', (await text('app-export-bar [role="status"]')).includes('1080'));
+  check('export status announced', (await text('app-export-bar [role="status"]')).includes('ready'));
   fs.rmSync(dir, { recursive: true, force: true });
 
   // 8. Language and theme, persisted
   await page.click('app-site-header button[aria-haspopup]');
   await sleep(200);
-  check('language menu opens', (await page.$$('[role="menuitemradio"]')).length === 3);
+  check('language menu opens', (await page.$$('dialog[open] [role="menuitemradio"]')).length === 3);
   await page.evaluate(() => [...document.querySelectorAll('[role="menuitemradio"]')].find((b) => /Español/.test(b.textContent)).click());
   await sleep(300);
   check('Spanish applies at once', (await page.$eval('html', (h) => h.lang)) === 'es' && (await text('app-export-bar > button')).includes('Exportar'));
@@ -359,7 +399,48 @@ function defaultChrome() {
   check('installed app never shows the landing', new URL(app.url()).pathname === '/create' && (await app.$('app-export-bar')) !== null);
   await app.close();
 
-  // 13. Service worker, console and network
+  await page.setViewport({ width: 1280, height: 800 });
+  await go('/create');
+  // 13. Footer: the signature alone where the app cannot be installed; elsewhere, also the install action
+  check('desktop footer is only the signature', await page.evaluate(() => !document.querySelector('[data-install]') && document.querySelector('app-site-footer a')?.target === '_blank'));
+  const phone = async (setup, as = null) => {
+    const p = await (await browser.createBrowserContext()).newPage();
+    p.on('pageerror', (e) => errors.push(e.message));
+    if (as) await p.setUserAgent({ userAgent: as });
+    await p.setViewport({ width: 390, height: 664, isMobile: true, hasTouch: true });
+    await p.evaluateOnNewDocument(setup);
+    await p.goto(BASE + '/create', { waitUntil: 'networkidle0' });
+    await sleep(300);
+    return p;
+  };
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
+  const ios = await phone(() => {}, IPHONE);
+  await ios.tap('[data-install]');
+  const steps = await ios.$eval('app-site-footer dialog', (d) => ({ open: d.open, title: d.querySelector('h2').textContent, steps: d.querySelectorAll('li').length, fits: d.getBoundingClientRect().bottom <= innerHeight && d.getBoundingClientRect().top >= 0 }));
+  check('iPhone: install explains the three steps', steps.open && steps.steps === 3 && steps.title === 'Add PROOF to your home screen' && steps.fits, JSON.stringify(steps));
+  await ios.tap('app-site-footer dialog button');
+  check('the steps close and give focus back', await ios.evaluate(() => !document.querySelector('app-site-footer dialog').open && document.activeElement?.hasAttribute('data-install')));
+  await ios.close();
+  const android = await phone(() => {
+    // The browser's offer arrives before the app has started.
+    document.addEventListener('DOMContentLoaded', () => {
+      const event = new Event('beforeinstallprompt', { cancelable: true });
+      event.prompt = async () => { window.__prompted = true; };
+      event.userChoice = Promise.resolve({ outcome: 'accepted' });
+      dispatchEvent(event);
+    });
+  });
+  const offered = (await android.$('[data-install]')) !== null;
+  await android.tap('[data-install]');
+  await sleep(200);
+  check('Android: install opens the browser dialog, then only the signature stays', offered && (await android.evaluate(() => window.__prompted && !document.querySelector('[data-install]') && !!document.querySelector('app-site-footer a'))));
+  await android.close();
+  const added = await phone(() => Object.defineProperty(navigator, 'standalone', { value: true }), IPHONE);
+  check('installed: no install action', (await added.$('[data-install]')) === null && (await added.$('app-site-footer a')) !== null);
+  await added.close();
+  await page.bringToFront();
+
+  // 14. Service worker, console and network
   const sw = await page.evaluate(async () => {
     if (!navigator.serviceWorker) return 'none';
     const r = await Promise.race([navigator.serviceWorker.ready, new Promise((x) => setTimeout(() => x(null), 40000))]);

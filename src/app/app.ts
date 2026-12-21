@@ -1,105 +1,57 @@
-import { Component, ElementRef, computed, inject, viewChild } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { LanguageService } from './core/language.service';
 import { EditorStore } from './editor/editor.store';
-import { describeArtwork } from './editor/artwork';
 import { ArtworkCanvas } from './ui/artwork-canvas';
 import { EditorControls } from './ui/editor-controls';
-import { ExpandedPreview } from './ui/expanded-preview';
 import { ExportBar } from './ui/export-bar';
+import { SiteFooter } from './ui/site-footer';
 import { SiteHeader } from './ui/site-header';
-import { TemplatePicker } from './ui/template-picker';
 
 /**
- * The editor: one DOM for both layouts, always one viewport high.
- * Mobile and tablet (< 1024 px): full width, with header, controls and export bar in a centred
- * column of up to 560 px. The square preview takes the height the controls leave free (at least
- * 34 % of the screen); when they do not fit, only the controls scroll. Desktop: controls column with its own scroll and pinned export
- * bar on the left, large square preview on the right (Stitch desktop_editor_*_1440_px).
+ * The editor: one DOM for every layout, always one viewport high. The artwork is the protagonist,
+ * on a plain card; under it (beside it on desktop and on phones held sideways, the `split`
+ * variant) go the tabs, one group of controls and Export. The card takes the height the controls
+ * leave free; when they still do not fit, only the controls scroll.
  */
 @Component({
   selector: 'app-root',
-  imports: [SiteHeader, ArtworkCanvas, EditorControls, ExportBar, ExpandedPreview, TemplatePicker],
+  imports: [SiteFooter, SiteHeader, ArtworkCanvas, EditorControls, ExportBar],
   host: {
     class: 'h-[100dvh] flex flex-col overflow-hidden bg-light-surface dark:bg-dark-surface',
   },
   template: `
     @let t = i18n.t();
-    <app-site-header class="shrink-0" />
+    <app-site-header />
 
-    <main class="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-[440px_1fr]">
-      <!-- Live square preview: compact on mobile, viewport-fitted on desktop. The art opens the viewer too. -->
+    <main
+      class="flex-1 min-h-0 w-full max-w-[608px] mx-auto flex flex-col gap-lg px-[clamp(16px,20vw_-_48px,24px)] pb-[max(16px,env(safe-area-inset-bottom))] foot:pb-sm low:pb-0 split:max-w-[1216px] split:flex-row split:items-center split:gap-xl split:md:px-2xl lg:gap-3xl lg:px-2xl lg:pb-3xl lg:foot:pb-lg"
+    >
       <section
         [attr.aria-label]="t.livePreview"
-        class="preview-pane flex items-center justify-center px-[clamp(16px,20vw_-_48px,24px)] py-sm border-b border-light-divider dark:border-dark-divider lg:relative lg:col-start-2 lg:row-start-1 lg:min-h-0 lg:[container-type:normal] lg:p-xl lg:border-b-0 lg:bg-light-surface-secondary lg:dark:bg-dark-surface-secondary lg:flex lg:items-center lg:justify-center"
+        class="flex-1 basis-0 min-h-[150px] max-h-[320px] md:max-h-[400px] mt-auto split:mt-0 split:h-full split:min-w-0 lg:max-h-[500px] rounded-lg overflow-hidden transition-colors duration-state-change ease-state-change"
+        [class]="
+          store.onDark()
+            ? 'bg-light-on-surface dark:bg-dark-surface-secondary'
+            : 'bg-off-white dark:bg-bone'
+        "
       >
-        <!-- Mobile: the canvas fills the column and the expand button sits on its corner. -->
-        <div
-          class="relative w-fit mx-auto flex items-center justify-center lg:static lg:w-full lg:h-full"
-        >
-          <button
-            type="button"
-            (click)="expand()"
-            [attr.aria-label]="t.expandPreview"
-            [title]="t.expandPreview"
-            aria-haspopup="dialog"
-            class="absolute top-2 right-2 z-10 min-h-[36px] min-w-[36px] rounded bg-black/45 text-white backdrop-blur-sm font-label text-label-sm inline-flex items-center justify-center gap-xs hover:opacity-80 focus-ring lg:top-6 lg:right-6 lg:min-h-[44px] lg:px-md lg:bg-light-surface lg:dark:bg-dark-surface lg:text-light-on-surface lg:dark:text-dark-on-surface lg:border lg:border-light-divider lg:dark:border-dark-divider lg:backdrop-blur-none"
-          >
-            <span class="material-symbols-outlined text-[18px] lg:text-[16px]" aria-hidden="true"
-              >open_in_full</span
-            >
-            <span class="hidden lg:inline" aria-hidden="true">{{ t.expandPreview }}</span>
-          </button>
-          <button
-            type="button"
-            (click)="expand()"
-            [attr.aria-label]="t.expandPreview"
-            aria-describedby="artwork-description"
-            aria-haspopup="dialog"
-            class="block preview-size aspect-square overflow-hidden rounded border border-light-divider dark:border-dark-divider bg-checkerboard cursor-zoom-in focus-ring lg:h-auto lg:w-[min(100%,calc(100dvh-220px))] lg:max-w-[760px] lg:rounded-lg"
-          >
-            <app-artwork-canvas class="h-full w-full" />
-          </button>
-          <span id="artwork-description" class="sr-only">{{ description() }}</span>
-        </div>
+        <app-artwork-canvas class="h-full w-full" [fit]="true" />
       </section>
 
-      <!-- Controls: the only scrolling area on mobile; a scrolling column on desktop -->
-      <aside
-        class="flex-[0_1_auto] min-h-0 flex flex-col lg:col-start-1 lg:row-start-1 lg:border-r lg:border-light-divider lg:dark:border-dark-divider"
+      <div
+        class="[--edge:clamp(16px,20vw_-_48px,24px)] split:[--edge:4px] md:[--edge:4px] min-h-0 mb-auto flex flex-col split:mb-0 split:h-full split:w-[320px] split:shrink-0 lg:w-[400px] lg:max-h-[500px]"
       >
-        <div
-          #scroller
-          class="lg:scroll-area flex-1 min-h-0 overflow-y-auto overscroll-contain px-[max(clamp(16px,20vw_-_48px,24px),calc((100%-560px)/2))] py-md lg:p-xl lg:pr-lg"
-        >
-          <app-editor-controls (changeTemplate)="pickTemplate()" />
-        </div>
-        <!-- Mobile: a soft shadow instead of a rule, so a section divider scrolling under it never doubles up. -->
+        <app-editor-controls />
+        <!-- The line for its messages is always there, so the artwork never moves on export. -->
         <app-export-bar
-          class="shrink-0 relative bg-light-surface dark:bg-dark-surface shadow-[0_-10px_16px_-12px_rgba(0,0,0,0.18)] dark:shadow-[0_-10px_16px_-10px_rgba(0,0,0,0.7)] lg:shadow-none lg:border-t lg:border-light-divider lg:dark:border-dark-divider px-[max(clamp(16px,20vw_-_48px,24px),calc((100%-560px)/2))] pt-md pb-[max(16px,env(safe-area-inset-bottom))] lg:px-xl lg:py-lg"
+          class="shrink-0 pt-lg low:pt-sm [&>[role=status]]:min-h-[16px] [&>[role=status]]:mb-sm"
         />
-      </aside>
+      </div>
     </main>
-
-    <app-expanded-preview />
-    <app-template-picker />
+    <app-site-footer />
   `,
 })
 export class App {
   protected readonly i18n = inject(LanguageService);
-  private readonly store = inject(EditorStore);
-  private readonly preview = viewChild.required(ExpandedPreview);
-  private readonly picker = viewChild.required(TemplatePicker);
-  private readonly scroller = viewChild.required<ElementRef<HTMLElement>>('scroller');
-
-  protected readonly description = computed(() =>
-    this.i18n.t().artworkAlt.replace('{text}', describeArtwork(this.store.art())),
-  );
-
-  protected expand(): void {
-    this.preview().show(this.scroller().nativeElement);
-  }
-
-  protected pickTemplate(): void {
-    this.picker().show();
-  }
+  protected readonly store = inject(EditorStore);
 }

@@ -4,8 +4,8 @@ import { EditorStore } from '../editor/editor.store';
 import { ExportService } from '../editor/export.service';
 
 /**
- * Export PNG, full width (the main action), with its feedback line (exporting, ready, failed
- * with Try again, or why export is disabled).
+ * Export PNG, full width (the main action), with its feedback line (what the file is, exporting, ready,
+ * failed with Try again, or why export is disabled).
  */
 @Component({
   selector: 'app-export-bar',
@@ -83,7 +83,11 @@ export class ExportBar {
       case 'failed':
         return { text: t.exportFailed, tone: this.error, retry: true };
       default:
-        return null;
+        return {
+          text: t.exportHint,
+          tone: 'text-light-text-secondary dark:text-dark-text-secondary',
+          retry: false,
+        };
     }
   });
 }
