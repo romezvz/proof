@@ -46,10 +46,12 @@ const hex = (id: (typeof PRESETS)[number]['id']) => PRESETS.find((p) => p.id ===
       </div>
     </header>
 
-    <main class="flex-1 flex flex-col w-full md:max-w-[720px] md:mx-auto lg:max-w-6xl">
+    <main
+      class="flex-1 flex flex-col w-full max-lg:justify-center md:max-w-[720px] md:mx-auto lg:max-w-6xl"
+    >
       <section
         [attr.aria-label]="l.showcase"
-        class="flex-1 py-sm flex flex-col items-center justify-center gap-[clamp(14px,16dvh_-_92px,56px)] lg:gap-[clamp(14px,16dvh_-_112px,56px)]"
+        class="lg:flex-1 py-sm flex flex-col items-center justify-center gap-[clamp(14px,16dvh_-_92px,36px)] lg:gap-[clamp(14px,16dvh_-_112px,56px)]"
       >
         <div
           role="img"
@@ -119,7 +121,7 @@ const hex = (id: (typeof PRESETS)[number]['id']) => PRESETS.find((p) => p.id ===
         <div class="flex flex-col gap-[clamp(10px,1.9dvh,16px)] lg:max-w-4xl">
           <h1
             id="landing-headline"
-            class="m-0 font-extended text-[clamp(26px,9.1vw_-_4.4px,32px)] leading-[1.06] tracking-[-0.5px] font-extrabold md:max-lg:text-[40px] lg:text-extended-lg text-balance text-light-on-surface dark:text-dark-on-surface"
+            class="m-0 font-extended text-[clamp(26px,9.1vw_-_4.4px,32px)] leading-[1.06] tracking-[-0.5px] font-extrabold md:max-lg:text-[40px] lg:text-extended-lg text-balance text-light-on-surface dark:text-dark-primary"
           >
             {{ l.headline }}
           </h1>
@@ -163,7 +165,7 @@ const hex = (id: (typeof PRESETS)[number]['id']) => PRESETS.find((p) => p.id ===
         href="https://romezvz.com"
         target="_blank"
         rel="noopener"
-        class="inline-flex items-center min-h-[32px] px-sm font-caption text-caption-xs text-light-text-secondary dark:text-dark-text-secondary hover:underline underline-offset-4 rounded-sm focus-ring"
+        class="inline-flex items-center min-h-[32px] px-sm font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary hover:underline underline-offset-4 rounded-sm focus-ring"
         >{{ l.signature }}<span class="sr-only"> {{ l.newTab }}</span></a
       >
     </footer>

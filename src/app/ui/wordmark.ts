@@ -8,16 +8,16 @@ import { Component } from '@angular/core';
     <img
       src="/assets/proof-wordmark.svg"
       alt="proof."
-      width="66"
-      height="24"
-      class="h-6 w-auto block dark:hidden"
+      width="77"
+      height="33"
+      class="h-[28.5px] md:h-[33px] w-auto block dark:hidden"
     />
     <img
       src="/assets/proof-wordmark-inverted.svg"
       alt="proof."
-      width="66"
-      height="24"
-      class="h-6 w-auto hidden dark:block"
+      width="77"
+      height="33"
+      class="h-[28.5px] md:h-[33px] w-auto hidden dark:block"
     />
   `,
 })

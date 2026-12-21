@@ -25,11 +25,22 @@ const FOCUS_RING =
         aria-controls="lang-menu"
         (click)="toggleMenu()"
         (keydown.arrowDown)="openMenu($event)"
-        class="min-h-[44px] px-md rounded hover:bg-light-surface-secondary dark:hover:bg-dark-surface-secondary text-light-on-surface dark:text-dark-on-surface font-label text-label-sm font-semibold inline-flex items-center gap-xs ${FOCUS_RING}"
+        class="min-h-[44px] px-md rounded hover:bg-light-surface-secondary dark:hover:bg-dark-surface-secondary text-light-on-surface dark:text-dark-on-surface font-label text-label-md font-semibold inline-flex items-center gap-xs ${FOCUS_RING}"
         [class]="open() ? 'bg-light-surface-secondary dark:bg-dark-surface-secondary' : ''"
       >
         <span>{{ i18n.lang().toUpperCase() }}</span>
-        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
+        <svg
+          class="size-4 text-light-text-secondary dark:text-dark-text-secondary"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
       </button>
 
       @if (open()) {
@@ -73,9 +84,32 @@ const FOCUS_RING =
       (click)="theme.toggle()"
       class="min-h-[44px] min-w-[44px] px-sm rounded hover:bg-light-surface-secondary dark:hover:bg-dark-surface-secondary text-light-on-surface dark:text-dark-on-surface inline-flex items-center justify-center ${FOCUS_RING}"
     >
-      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">{{
-        theme.dark() ? 'light_mode' : 'dark_mode'
-      }}</span>
+      <svg
+        class="size-5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        @if (theme.dark()) {
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2" />
+          <path d="M12 20v2" />
+          <path d="m4.93 4.93 1.41 1.41" />
+          <path d="m17.66 17.66 1.41 1.41" />
+          <path d="M2 12h2" />
+          <path d="M20 12h2" />
+          <path d="m6.34 17.66-1.41 1.41" />
+          <path d="m19.07 4.93-1.41 1.41" />
+        } @else {
+          <path
+            d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"
+          />
+        }
+      </svg>
     </button>
   `,
 })
