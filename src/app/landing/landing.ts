@@ -213,7 +213,7 @@ export class Landing {
   );
 
   constructor() {
-    effect(() => (this.document.title = `proof. — ${this.i18n.t().landing.headline}`));
+    effect(() => (this.document.title = `PROOF — ${this.i18n.t().landing.headline}`));
     loadArtFonts().finally(() => this.ready.set(true));
   }
 

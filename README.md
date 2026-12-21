@@ -28,8 +28,8 @@ PROOF turns the numbers of a run (distance, time, pace, elevation) into a typogr
 - **Export:** a transparent PNG named `proof-YYYY-MM-DD-HHMMSS.png`, downloaded the same way on every device, phones included.
 - **One screen:** the artwork, three tabs (Data, Template, Style) and Export, always in view.
 - **Preview:** drawn by the same code as the export, on a dark or light card, whichever contrasts with the artwork.
-- **Light and dark themes**, and English, Spanish and Catalan.
-- **PWA:** installable (from the footer on phones and tablets, with the steps on iPhone), and works offline after the first visit.
+- **Light and dark themes** (light by default), and English, Spanish and Catalan.
+- **PWA:** installable (from the footer on phones and tablets, with the steps on iPhone), and works offline after the first visit. The installed app opens with a two-second animation of its own; a tap skips it.
 
 ## Privacy
 
@@ -99,7 +99,7 @@ e2e/                      # end-to-end suite (Puppeteer + installed Chrome)
 ## Quality
 
 - **CI:** every push and pull request runs the Prettier check, the strict type check, the unit tests and a production build ([workflow](.github/workflows/ci.yml)).
-- **End-to-end:** 77 checks in a real Chrome, including a real PNG export, validation, the tabs and templates, persistence, privacy, the landing, the install action, the 404 page, layouts from 320 to 1920 px, accessible names and focus, and a clean console and network. See [`e2e/`](e2e/).
+- **End-to-end:** 80 checks in a real Chrome, including a real PNG export, validation, the tabs and templates, persistence, privacy, the landing, the install action, the opening of the installed app, the 404 page, layouts from 320 to 1920 px, accessible names and focus, and a clean console and network. See [`e2e/`](e2e/).
 - **Security:** a strict Content Security Policy limited to the app's own origin, HSTS, COOP and the usual hardening headers in [`public/_headers`](public/_headers). No runtime dependencies beyond Angular.
 - **Dependencies:** Dependabot opens grouped monthly updates.
 

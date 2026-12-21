@@ -1,9 +1,11 @@
 import { Component, inject } from '@angular/core';
 import { LanguageService } from './core/language.service';
+import { OpeningService } from './core/opening.service';
 import { EditorStore } from './editor/editor.store';
 import { ArtworkCanvas } from './ui/artwork-canvas';
 import { EditorControls } from './ui/editor-controls';
 import { ExportBar } from './ui/export-bar';
+import { Opening } from './ui/opening';
 import { SiteFooter } from './ui/site-footer';
 import { SiteHeader } from './ui/site-header';
 
@@ -15,7 +17,7 @@ import { SiteHeader } from './ui/site-header';
  */
 @Component({
   selector: 'app-root',
-  imports: [SiteFooter, SiteHeader, ArtworkCanvas, EditorControls, ExportBar],
+  imports: [Opening, SiteFooter, SiteHeader, ArtworkCanvas, EditorControls, ExportBar],
   host: {
     class: 'h-[100dvh] flex flex-col overflow-hidden bg-light-surface dark:bg-dark-surface',
   },
@@ -49,9 +51,13 @@ import { SiteHeader } from './ui/site-header';
       </div>
     </main>
     <app-site-footer />
+    @if (opening.playing()) {
+      <app-opening />
+    }
   `,
 })
 export class App {
   protected readonly i18n = inject(LanguageService);
   protected readonly store = inject(EditorStore);
+  protected readonly opening = inject(OpeningService);
 }
