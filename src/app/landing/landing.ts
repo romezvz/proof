@@ -37,7 +37,9 @@ const hex = (id: (typeof PRESETS)[number]['id']) => PRESETS.find((p) => p.id ===
   template: `
     @let t = i18n.t();
     @let l = t.landing;
-    <header class="shrink-0 py-md flex items-center justify-between gap-lg">
+    <header
+      class="shrink-0 w-full lg:max-w-6xl lg:mx-auto py-lg flex items-center justify-between gap-lg"
+    >
       <app-wordmark />
       <div class="flex items-center gap-lg">
         <a

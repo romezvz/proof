@@ -10,7 +10,7 @@ const FOCUS_RING =
 @Component({
   selector: 'app-preferences',
   host: {
-    class: 'flex items-center gap-xs lg:gap-sm shrink-0',
+    class: 'flex items-center shrink-0 -mr-md',
     '(document:click)': 'onDocumentClick($event)',
     '(document:keydown.escape)': 'closeMenu(true)',
   },
@@ -25,12 +25,8 @@ const FOCUS_RING =
         aria-controls="lang-menu"
         (click)="toggleMenu()"
         (keydown.arrowDown)="openMenu($event)"
-        class="min-h-[44px] px-sm rounded bg-light-surface-secondary dark:bg-dark-surface-secondary text-light-on-surface dark:text-dark-on-surface font-label text-label-sm font-semibold inline-flex items-center gap-xs ${FOCUS_RING}"
-        [class]="
-          open()
-            ? 'border-2 border-light-primary dark:border-dark-primary'
-            : 'border border-light-divider dark:border-dark-divider'
-        "
+        class="min-h-[44px] px-md rounded hover:bg-light-surface-secondary dark:hover:bg-dark-surface-secondary text-light-on-surface dark:text-dark-on-surface font-label text-label-sm font-semibold inline-flex items-center gap-xs ${FOCUS_RING}"
+        [class]="open() ? 'bg-light-surface-secondary dark:bg-dark-surface-secondary' : ''"
       >
         <span>{{ i18n.lang().toUpperCase() }}</span>
         <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
@@ -75,7 +71,7 @@ const FOCUS_RING =
       [attr.aria-label]="theme.dark() ? i18n.t().switchToLight : i18n.t().switchToDark"
       [attr.title]="theme.dark() ? i18n.t().switchToLight : i18n.t().switchToDark"
       (click)="theme.toggle()"
-      class="min-h-[44px] min-w-[44px] px-sm rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-divider dark:border-dark-divider text-light-on-surface dark:text-dark-on-surface inline-flex items-center justify-center hover:opacity-80 ${FOCUS_RING}"
+      class="min-h-[44px] min-w-[44px] px-sm rounded hover:bg-light-surface-secondary dark:hover:bg-dark-surface-secondary text-light-on-surface dark:text-dark-on-surface inline-flex items-center justify-center ${FOCUS_RING}"
     >
       <span class="material-symbols-outlined text-[20px]" aria-hidden="true">{{
         theme.dark() ? 'light_mode' : 'dark_mode'
