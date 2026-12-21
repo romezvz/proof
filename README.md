@@ -10,8 +10,14 @@
 PROOF turns the numbers of a run (distance, time, pace, elevation) into a typographic design and exports it as a transparent 1080 × 1080 PNG, ready to lay over a photo or a story. It is a free, installable web app: no account, no backend, and your activity never leaves the browser.
 
 <p align="center">
-  <img src="docs/screenshots/desktop.png" alt="PROOF editor on desktop: activity, template and style controls next to a square preview" width="600">
+  <img src="docs/screenshots/desktop.png" alt="PROOF editor on desktop: the artwork beside the Data, Template and Style tabs" width="600">
   <img src="docs/screenshots/mobile.png" alt="PROOF editor on a phone" width="173">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/mobile-template.png" alt="Choosing a template, each one drawn with your own data" width="200">
+  <img src="docs/screenshots/mobile-style.png" alt="Artwork colour and opacity" width="200">
+  <img src="docs/screenshots/mobile-light.png" alt="PROOF editor in the light theme" width="200">
 </p>
 
 ## Features
@@ -80,9 +86,9 @@ src/app/
 │   ├── export.ts         # PNG export with alpha channel
 │   ├── editor.store.ts   # editor state (signals)
 │   └── activity.ts       # input validation and formatting
-├── core/i18n.ts          # typed EN / ES / CA dictionaries
+├── core/                 # typed EN / ES / CA dictionaries, theme, install
 ├── landing/              # home page at /
-└── ui/                   # header, controls, colour picker, canvas, export bar
+└── ui/                   # header, controls, colour picker, canvas, export bar, footer
 public/
 ├── fonts/                # self-hosted Inter, Anybody and Material Symbols
 ├── _headers              # security and caching headers for Cloudflare
@@ -93,7 +99,7 @@ e2e/                      # end-to-end suite (Puppeteer + installed Chrome)
 ## Quality
 
 - **CI:** every push and pull request runs the Prettier check, the strict type check, the unit tests and a production build ([workflow](.github/workflows/ci.yml)).
-- **End-to-end:** 72 checks in a real Chrome, including a real PNG export, validation, the tabs and templates, persistence, privacy, the landing, the 404 page, layouts from 320 to 1920 px, accessible names and focus, and a clean console and network. See [`e2e/`](e2e/).
+- **End-to-end:** 77 checks in a real Chrome, including a real PNG export, validation, the tabs and templates, persistence, privacy, the landing, the install action, the 404 page, layouts from 320 to 1920 px, accessible names and focus, and a clean console and network. See [`e2e/`](e2e/).
 - **Security:** a strict Content Security Policy limited to the app's own origin, HSTS, COOP and the usual hardening headers in [`public/_headers`](public/_headers). No runtime dependencies beyond Angular.
 - **Dependencies:** Dependabot opens grouped monthly updates.
 
