@@ -10,14 +10,6 @@
       }
     },
     {
-      "name": "templates",
-      "installMode": "prefetch",
-      "updateMode": "prefetch",
-      "resources": {
-        "files": ["/templates/*.webp"]
-      }
-    },
-    {
       "name": "icons",
       "installMode": "lazy",
       "updateMode": "prefetch",

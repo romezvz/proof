@@ -1,7 +1,8 @@
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { LanguageService } from '../core/language.service';
 import { EditorStore } from '../editor/editor.store';
-import { TEMPLATES, TemplateGroup, TemplateId, templateThumb } from '../editor/artwork';
+import { TEMPLATES, TemplateGroup, TemplateId } from '../editor/artwork';
+import { TemplateThumb } from './template-thumb';
 
 /**
  * Template gallery (Stitch template_picker_mobile / template_picker_desktop_dialog): full
@@ -11,6 +12,7 @@ import { TEMPLATES, TemplateGroup, TemplateId, templateThumb } from '../editor/a
  */
 @Component({
   selector: 'app-template-picker',
+  imports: [TemplateThumb],
   template: `
     @let t = i18n.t();
     <dialog
@@ -42,7 +44,7 @@ import { TEMPLATES, TemplateGroup, TemplateId, templateThumb } from '../editor/a
           </header>
 
           <div
-            class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-lg py-md lg:px-xl lg:py-lg flex flex-col gap-xl"
+            class="lg:scroll-area flex-1 min-h-0 overflow-y-auto overscroll-contain px-lg py-md lg:px-xl lg:pr-lg lg:py-lg flex flex-col gap-xl"
           >
             @for (g of groups(); track g.key) {
               <section class="flex flex-col gap-sm" [attr.aria-labelledby]="'group-' + g.key">
@@ -70,14 +72,7 @@ import { TEMPLATES, TemplateGroup, TemplateId, templateThumb } from '../editor/a
                       <span
                         class="relative w-full aspect-square rounded-sm bg-backdrop-dark p-sm flex items-center justify-center overflow-hidden select-none"
                       >
-                        <img
-                          [src]="thumb(tpl.id)"
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          draggable="false"
-                          class="block max-w-full max-h-full w-auto h-auto object-contain"
-                        />
+                        <app-template-thumb [template]="tpl.id" />
                         @if (active) {
                           <span
                             class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary flex items-center justify-center"
@@ -114,7 +109,6 @@ export class TemplatePicker {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   protected readonly open = signal(false);
-  protected readonly thumb = templateThumb;
   protected readonly groups = computed(() =>
     (['originals', 'horizontal', 'square'] as TemplateGroup[]).map((key) => ({
       key,

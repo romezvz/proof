@@ -83,7 +83,6 @@ src/app/
 ├── landing/              # home page at /
 └── ui/                   # header, controls, colour picker, canvas, template picker, viewer
 public/
-├── templates/            # template thumbnails, exported by the app itself
 ├── fonts/                # self-hosted Inter, Anybody and Material Symbols
 ├── _headers              # security and caching headers for Cloudflare
 └── _redirects            # serves the editor at /create

@@ -9,8 +9,9 @@ import {
   OptionalMetric,
   PRESETS,
 } from '../editor/editor.store';
-import { templateInfo, templateThumb } from '../editor/artwork';
+import { templateInfo } from '../editor/artwork';
 import { ColorPicker } from './color-picker';
+import { TemplateThumb } from './template-thumb';
 
 type Field = 'distance' | 'time' | OptionalMetric;
 
@@ -18,14 +19,13 @@ type Field = 'distance' | 'time' | OptionalMetric;
 @Component({
   selector: 'app-editor-controls',
   host: { class: 'flex flex-col gap-lg' },
-  imports: [ColorPicker],
+  imports: [ColorPicker, TemplateThumb],
   templateUrl: './editor-controls.html',
 })
 export class EditorControls {
   protected readonly store = inject(EditorStore);
   protected readonly i18n = inject(LanguageService);
   protected readonly presets = PRESETS;
-  protected readonly thumb = templateThumb;
   protected readonly current = computed(() => templateInfo(this.store.template()));
   /** The template card asks the page to open the gallery. */
   readonly changeTemplate = output<void>();

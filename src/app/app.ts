@@ -30,7 +30,7 @@ import { TemplatePicker } from './ui/template-picker';
       <!-- Live square preview: compact on mobile, viewport-fitted on desktop. The art opens the viewer too. -->
       <section
         [attr.aria-label]="t.livePreview"
-        class="preview-pane flex items-center justify-center px-lg py-sm border-b border-light-divider dark:border-dark-divider lg:relative lg:col-start-2 lg:row-start-1 lg:min-h-0 lg:[container-type:normal] lg:p-xl lg:border-b-0 lg:bg-light-surface-secondary lg:dark:bg-dark-surface-secondary lg:flex lg:items-center lg:justify-center"
+        class="preview-pane flex items-center justify-center px-[clamp(16px,20vw_-_48px,24px)] py-sm border-b border-light-divider dark:border-dark-divider lg:relative lg:col-start-2 lg:row-start-1 lg:min-h-0 lg:[container-type:normal] lg:p-xl lg:border-b-0 lg:bg-light-surface-secondary lg:dark:bg-dark-surface-secondary lg:flex lg:items-center lg:justify-center"
       >
         <!-- Mobile: the canvas fills the column and the expand button sits on its corner. -->
         <div
@@ -55,7 +55,7 @@ import { TemplatePicker } from './ui/template-picker';
             [attr.aria-label]="t.expandPreview"
             aria-describedby="artwork-description"
             aria-haspopup="dialog"
-            class="block preview-size aspect-square overflow-hidden rounded border border-light-divider dark:border-dark-divider bg-checkerboard cursor-zoom-in focus-ring lg:h-auto lg:w-[min(100%,calc(100dvh-200px))] lg:max-w-[600px] lg:rounded-lg"
+            class="block preview-size aspect-square overflow-hidden rounded border border-light-divider dark:border-dark-divider bg-checkerboard cursor-zoom-in focus-ring lg:h-auto lg:w-[min(100%,calc(100dvh-220px))] lg:max-w-[760px] lg:rounded-lg"
           >
             <app-artwork-canvas class="h-full w-full" />
           </button>
@@ -69,13 +69,13 @@ import { TemplatePicker } from './ui/template-picker';
       >
         <div
           #scroller
-          class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-[max(16px,calc((100%-560px)/2))] py-md lg:p-xl"
+          class="lg:scroll-area flex-1 min-h-0 overflow-y-auto overscroll-contain px-[max(clamp(16px,20vw_-_48px,24px),calc((100%-560px)/2))] py-md lg:p-xl lg:pr-lg"
         >
           <app-editor-controls (changeTemplate)="pickTemplate()" />
         </div>
         <!-- Mobile: a soft shadow instead of a rule, so a section divider scrolling under it never doubles up. -->
         <app-export-bar
-          class="shrink-0 relative bg-light-surface dark:bg-dark-surface shadow-[0_-10px_16px_-12px_rgba(0,0,0,0.18)] dark:shadow-[0_-10px_16px_-10px_rgba(0,0,0,0.7)] lg:shadow-none lg:border-t lg:border-light-divider lg:dark:border-dark-divider px-[max(16px,calc((100%-560px)/2))] pt-md pb-[max(16px,env(safe-area-inset-bottom))] lg:px-xl lg:py-lg"
+          class="shrink-0 relative bg-light-surface dark:bg-dark-surface shadow-[0_-10px_16px_-12px_rgba(0,0,0,0.18)] dark:shadow-[0_-10px_16px_-10px_rgba(0,0,0,0.7)] lg:shadow-none lg:border-t lg:border-light-divider lg:dark:border-dark-divider px-[max(clamp(16px,20vw_-_48px,24px),calc((100%-560px)/2))] pt-md pb-[max(16px,env(safe-area-inset-bottom))] lg:px-xl lg:py-lg"
         />
       </aside>
     </main>

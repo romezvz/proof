@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DICTIONARIES } from '../core/i18n';
-import {
-  DEFAULT_TEMPLATE,
-  TEMPLATES,
-  describeArtwork,
-  templateInfo,
-  templateThumb,
-} from './artwork';
+import { DEFAULT_TEMPLATE, TEMPLATES, describeArtwork, templateInfo } from './artwork';
 
 describe('template catalogue', () => {
   it('has 3 originals, 3 horizontal and 3 square templates, in that order', () => {
@@ -39,11 +33,8 @@ describe('template catalogue', () => {
     ).toEqual(['01 Suizo ancho', '02 Tiempo y ritmo', '03 Rejilla de esquinas']);
   });
 
-  it('uses the reference file names as stable ids for the local thumbnails', () => {
+  it('has no repeated ids', () => {
     expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(TEMPLATES.length);
-    expect(templateThumb('04-horizontal-timing-bar')).toBe(
-      '/templates/04-horizontal-timing-bar.webp',
-    );
   });
 });
 

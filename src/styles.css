@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Native controls (scrollbars, select lists) follow the theme. */
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  .dark {
+    color-scheme: dark;
+  }
+}
+
 /* Copied from the Stitch export (shared <style> block); in the components layer so utilities can override it. */
 @layer components {
   /*
@@ -13,7 +23,7 @@
    */
   .preview-pane {
     flex: 1 1 0%;
-    min-height: calc(clamp(72px, min(calc(100vw - 32px), 34dvh), 382px) + 16px);
+    min-height: calc(clamp(72px, min(calc(100vw - 48px), 34dvh), 382px) + 16px);
     container-type: size;
   }
   .preview-size {
@@ -108,6 +118,28 @@
     background-color: #3a3a3a;
     background-image: repeating-conic-gradient(#3a3a3a 0% 25%, #484848 0% 50%);
     background-size: 16px 16px;
+  }
+
+  /* Scroll areas: a thin 8 px bar in the theme's colours; its space is always reserved. */
+  .scroll-area {
+    --thumb: #c4c4c4;
+    scrollbar-gutter: stable;
+  }
+  .dark .scroll-area {
+    --thumb: #4a4a4a;
+  }
+  .scroll-area::-webkit-scrollbar {
+    width: 8px;
+  }
+  .scroll-area::-webkit-scrollbar-thumb {
+    border-radius: 4px;
+    background: var(--thumb);
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    .scroll-area {
+      scrollbar-width: thin;
+      scrollbar-color: var(--thumb) transparent;
+    }
   }
 
   /* Focus ring repeated on every Stitch control. */

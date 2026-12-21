@@ -212,15 +212,7 @@
       <span
         class="w-16 h-16 shrink-0 rounded-sm bg-backdrop-dark p-1 flex items-center justify-center overflow-hidden select-none"
       >
-        <img
-          [src]="thumb(info.id)"
-          alt=""
-          width="480"
-          height="480"
-          fetchpriority="high"
-          draggable="false"
-          class="block max-w-full max-h-full w-auto h-auto object-contain"
-        />
+        <app-template-thumb [template]="info.id" />
       </span>
       <span
         class="min-w-0 font-label text-label-md font-semibold text-light-on-surface dark:text-dark-on-surface leading-tight"
@@ -270,7 +262,7 @@
           [class]="active ? 'ring-2 ring-light-primary dark:ring-dark-primary' : ''"
         >
           <span
-            class="w-9 h-9 rounded-full border border-light-divider dark:border-dark-divider"
+            class="w-9 h-9 rounded-full border border-light-text-secondary/40 dark:border-dark-text-secondary/50"
             [style.background-color]="preset.hex"
           ></span>
         </button>
