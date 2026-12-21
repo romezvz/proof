@@ -268,7 +268,7 @@ function defaultChrome() {
   const started = await slide();
   check('templates rotate by themselves', await until(async () => (await slide()) === (started + 1) % slides, 6000));
   check('only one template visible', await until(() => page.$$eval('.landing-art', (a) => a.filter((x) => getComputedStyle(x).opacity > 0).length === 1), 2000));
-  const pauseButton = '[data-slide] ~ button:not([data-slide])';
+  const pauseButton = '.landing-toggle';
   await page.click(pauseButton);
   const held = await slide();
   await sleep(4500);
@@ -278,6 +278,35 @@ function defaultChrome() {
   await page.click('[data-slide]:nth-of-type(3)');
   await sleep(4500);
   check('choosing a template shows it and stops', (await slide()) === 2);
+  // The whole composition is the pause button; its icon shows only under a mouse, with keyboard focus or while paused.
+  const calm = await (await browser.createBrowserContext()).newPage();
+  const icon = async () => {
+    await sleep(400);
+    return calm.$eval('.landing-hint', (i) => getComputedStyle(i).opacity === '1');
+  };
+  await calm.setViewport({ width: 1280, height: 800 });
+  await calm.goto(BASE + '/', { waitUntil: 'networkidle0' });
+  const seen = [await icon()];
+  await calm.hover('.landing-toggle');
+  seen.push(await icon());
+  await calm.mouse.move(5, 5);
+  seen.push(await icon());
+  await calm.focus('.landing-toggle');
+  await calm.keyboard.press('Space');
+  seen.push(await icon());
+  check('pause icon hidden at rest, shown under the mouse and while paused', seen.join() === 'false,true,false,true', seen.join());
+  await calm.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+  await calm.goto(BASE + '/', { waitUntil: 'networkidle0' });
+  const touched = [await icon()];
+  await calm.tap('.landing-toggle');
+  touched.push(await icon());
+  await calm.tap('.landing-toggle');
+  touched.push(await icon());
+  check('a tap pauses and shows how to resume, another hides it', touched.join() === 'false,true,false', touched.join());
+  await calm.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  await calm.goto(BASE + '/', { waitUntil: 'networkidle0' });
+  check('reduced motion: nothing to pause', await calm.evaluate(() => !document.querySelector('.landing-toggle')?.offsetParent));
+  await calm.close();
   // The ink of every template, in every language, stays inside the window the stage shows.
   const pick = async (label) => {
     await page.click('app-preferences button[aria-haspopup]');

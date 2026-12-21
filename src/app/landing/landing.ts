@@ -49,61 +49,43 @@ const hex = (id: (typeof PRESETS)[number]['id']) => PRESETS.find((p) => p.id ===
     <main
       class="flex-1 flex flex-col w-full max-lg:justify-center md:max-w-[720px] md:mx-auto lg:max-w-6xl"
     >
-      <section
-        [attr.aria-label]="l.showcase"
-        class="lg:flex-1 py-sm flex flex-col items-center justify-center gap-[clamp(14px,16dvh_-_92px,36px)] lg:gap-[clamp(14px,16dvh_-_112px,56px)]"
-      >
+      <section [attr.aria-label]="l.showcase" class="lg:flex-1 py-sm flex flex-col justify-center">
         <div
-          role="img"
-          [attr.aria-label]="description()"
-          class="landing-stage transition-opacity duration-300"
-          [class.opacity-0]="!ready()"
+          class="relative flex flex-col items-center gap-[clamp(14px,16dvh_-_92px,36px)] lg:gap-[clamp(14px,16dvh_-_112px,56px)]"
         >
-          @for (model of models(); track model.template; let i = $index) {
-            @if (ready() && i < drawn()) {
-              <app-artwork-canvas
-                aria-hidden="true"
-                class="landing-art"
-                [class.is-active]="i === current()"
-                [model]="model"
-                [color]="color()"
-              />
+          <div
+            role="img"
+            [attr.aria-label]="description()"
+            class="landing-stage transition-opacity duration-300"
+            [class.opacity-0]="!ready()"
+          >
+            @for (model of models(); track model.template; let i = $index) {
+              @if (ready() && i < drawn()) {
+                <app-artwork-canvas
+                  aria-hidden="true"
+                  class="landing-art"
+                  [class.is-active]="i === current()"
+                  [model]="model"
+                  [color]="color()"
+                />
+              }
             }
-          }
-        </div>
+          </div>
 
-        <div class="relative shrink-0 -my-1.5 flex items-center">
-          @for (model of models(); track model.template; let i = $index) {
-            @let active = i === current();
-            <button
-              type="button"
-              [attr.data-slide]="model.template"
-              [attr.aria-label]="t.templates[model.template]"
-              [attr.aria-current]="active ? 'true' : null"
-              (click)="show(i)"
-              class="h-11 w-8 px-[3px] flex items-center rounded-sm focus-ring"
-            >
-              <span
-                class="block h-[3px] w-full rounded-full overflow-hidden bg-light-divider dark:bg-dark-divider"
-              >
-                @if (active) {
-                  <span
-                    class="block h-full w-full origin-left bg-light-primary dark:bg-dark-primary"
-                    [class.landing-progress]="ready() && playing()"
-                    (animationend)="next()"
-                  ></span>
-                }
-              </span>
-            </button>
-          }
+          <!-- The whole showcase is the pause button; the bars sit above it. -->
           <button
             type="button"
             [attr.aria-label]="playing() ? l.pause : l.play"
-            [attr.title]="playing() ? l.pause : l.play"
             (click)="playing.set(!playing())"
-            class="absolute left-full h-11 w-11 inline-flex items-center justify-center rounded-sm text-light-text-secondary dark:text-dark-text-secondary hover:opacity-80 focus-ring motion-reduce:hidden"
+            class="landing-toggle absolute inset-y-0 left-1/2 -translate-x-1/2 rounded focus-ring motion-reduce:hidden"
+            [class.is-paused]="!playing()"
           >
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <svg
+              class="landing-hint absolute bottom-2 left-[calc(50%+78px)] w-4 h-4 text-light-text-secondary dark:text-dark-text-secondary"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
               @if (playing()) {
                 <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
               } @else {
@@ -111,6 +93,32 @@ const hex = (id: (typeof PRESETS)[number]['id']) => PRESETS.find((p) => p.id ===
               }
             </svg>
           </button>
+
+          <div class="relative shrink-0 -my-1.5 flex items-center">
+            @for (model of models(); track model.template; let i = $index) {
+              @let active = i === current();
+              <button
+                type="button"
+                [attr.data-slide]="model.template"
+                [attr.aria-label]="t.templates[model.template]"
+                [attr.aria-current]="active ? 'true' : null"
+                (click)="show(i)"
+                class="h-11 w-8 px-[3px] flex items-center rounded-sm focus-ring"
+              >
+                <span
+                  class="block h-[3px] w-full rounded-full overflow-hidden bg-light-divider dark:bg-dark-divider"
+                >
+                  @if (active) {
+                    <span
+                      class="block h-full w-full origin-left bg-light-primary dark:bg-dark-primary"
+                      [class.landing-progress]="ready() && playing()"
+                      (animationend)="next()"
+                    ></span>
+                  }
+                </span>
+              </button>
+            }
+          </div>
         </div>
       </section>
 
