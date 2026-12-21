@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://proof.romezvz.com"><img src="public/og-image.png" alt="proof. — a 10 km run turned into a typographic design" width="100%"></a>
+  <a href="https://proof.romezvz.com"><img src="public/og-image.png" alt="proof. — a 10 km run turned into a typographic design. Every effort deserves proof." width="100%"></a>
 </p>
 
 <p align="center">
