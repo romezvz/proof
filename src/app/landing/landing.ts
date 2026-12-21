@@ -73,7 +73,7 @@ const hex = (id: (typeof PRESETS)[number]['id']) => PRESETS.find((p) => p.id ===
           }
         </div>
 
-        <div class="relative shrink-0 flex items-center">
+        <div class="relative shrink-0 -my-1.5 flex items-center">
           @for (model of models(); track model.template; let i = $index) {
             @let active = i === current();
             <button
@@ -82,7 +82,7 @@ const hex = (id: (typeof PRESETS)[number]['id']) => PRESETS.find((p) => p.id ===
               [attr.aria-label]="t.templates[model.template]"
               [attr.aria-current]="active ? 'true' : null"
               (click)="show(i)"
-              class="h-8 w-8 px-[3px] flex items-center rounded-sm focus-ring"
+              class="h-11 w-8 px-[3px] flex items-center rounded-sm focus-ring"
             >
               <span
                 class="block h-[3px] w-full rounded-full overflow-hidden bg-light-divider dark:bg-dark-divider"
@@ -102,7 +102,7 @@ const hex = (id: (typeof PRESETS)[number]['id']) => PRESETS.find((p) => p.id ===
             [attr.aria-label]="playing() ? l.pause : l.play"
             [attr.title]="playing() ? l.pause : l.play"
             (click)="playing.set(!playing())"
-            class="absolute left-full h-8 w-8 inline-flex items-center justify-center rounded-sm text-light-text-secondary dark:text-dark-text-secondary hover:opacity-80 focus-ring motion-reduce:hidden"
+            class="absolute left-full h-11 w-11 inline-flex items-center justify-center rounded-sm text-light-text-secondary dark:text-dark-text-secondary hover:opacity-80 focus-ring motion-reduce:hidden"
           >
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               @if (playing()) {

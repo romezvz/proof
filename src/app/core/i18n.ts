@@ -106,7 +106,7 @@ const en = {
   artworkAlt: 'Artwork: {text}',
   landing: {
     headline: 'Every effort deserves proof.',
-    description: 'Turn your runs into visuals worth sharing.',
+    description: 'Turn your runs into artwork for your photos.',
     cta: 'Create your proof',
     free: 'Free. No account needed.',
     signature: 'Made by ROMEZVZ',
@@ -212,7 +212,7 @@ const es: Dictionary = {
   artworkAlt: 'Diseño: {text}',
   landing: {
     headline: 'Cada esfuerzo merece dejar huella.',
-    description: 'Convierte tus carreras en imágenes para compartir.',
+    description: 'Convierte tus carreras en diseños para tus fotos.',
     cta: 'Crea tu diseño',
     free: 'Gratis. Sin cuenta.',
     signature: 'Creado por ROMEZVZ',
@@ -316,7 +316,7 @@ const ca: Dictionary = {
   artworkAlt: 'Disseny: {text}',
   landing: {
     headline: 'Cada esforç mereix deixar empremta.',
-    description: 'Converteix les teves curses en imatges per compartir.',
+    description: 'Converteix curses en art per a les teves fotos.',
     cta: 'Crea el teu disseny',
     free: 'Gratis. Sense compte.',
     signature: 'Creat per ROMEZVZ',
