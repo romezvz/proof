@@ -35,7 +35,7 @@
   }
   @screen lg {
     .landing-stage {
-      --rest: 376px;
+      --rest: 406px;
     }
   }
   .landing-art {

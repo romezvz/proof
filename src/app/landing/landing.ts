@@ -32,7 +32,7 @@ const hex = (id: (typeof PRESETS)[number]['id']) => PRESETS.find((p) => p.id ===
   imports: [ArtworkCanvas, Preferences, Wordmark],
   host: {
     class:
-      'min-h-[100dvh] flex flex-col bg-light-surface dark:bg-dark-surface pt-[env(safe-area-inset-top)] pb-[max(clamp(12px,2.8dvh,24px),env(safe-area-inset-bottom))] px-[max(clamp(16px,20vw_-_48px,24px),env(safe-area-inset-left),calc((100%-720px)/2))] lg:px-2xl lg:pb-[clamp(24px,6dvh,64px)]',
+      'min-h-[100dvh] flex flex-col bg-light-surface dark:bg-dark-surface pt-[env(safe-area-inset-top)] pb-[max(clamp(12px,2.8dvh,24px),env(safe-area-inset-bottom))] px-[max(clamp(16px,20vw_-_48px,24px),env(safe-area-inset-left))] md:px-2xl',
   },
   template: `
     @let t = i18n.t();
@@ -42,16 +42,11 @@ const hex = (id: (typeof PRESETS)[number]['id']) => PRESETS.find((p) => p.id ===
     >
       <app-wordmark />
       <div class="flex items-center gap-lg">
-        <a
-          href="https://romezvz.com"
-          class="hidden lg:inline-flex items-center min-h-[32px] font-caption text-caption-xs text-light-text-secondary dark:text-dark-text-secondary hover:underline underline-offset-4 rounded-sm focus-ring"
-          >{{ l.signature }}</a
-        >
         <app-preferences />
       </div>
     </header>
 
-    <main class="flex-1 flex flex-col w-full lg:max-w-6xl lg:mx-auto">
+    <main class="flex-1 flex flex-col w-full md:max-w-[720px] md:mx-auto lg:max-w-6xl">
       <section
         [attr.aria-label]="l.showcase"
         class="flex-1 py-sm flex flex-col items-center justify-center gap-[clamp(14px,16dvh_-_92px,56px)] lg:gap-[clamp(14px,16dvh_-_112px,56px)]"
@@ -119,12 +114,12 @@ const hex = (id: (typeof PRESETS)[number]['id']) => PRESETS.find((p) => p.id ===
 
       <section
         aria-labelledby="landing-headline"
-        class="shrink-0 pt-[clamp(12px,2.8dvh,32px)] flex flex-col gap-[clamp(16px,3.6dvh,32px)] lg:flex-row lg:items-end lg:justify-between lg:gap-xl"
+        class="shrink-0 pt-[clamp(12px,2.8dvh,32px)] flex flex-col gap-[clamp(16px,3.6dvh,32px)] md:max-lg:items-center md:max-lg:text-center lg:flex-row lg:items-end lg:justify-between lg:gap-xl"
       >
         <div class="flex flex-col gap-[clamp(10px,1.9dvh,16px)] lg:max-w-4xl">
           <h1
             id="landing-headline"
-            class="m-0 font-extended text-[clamp(26px,9.1vw_-_4.4px,32px)] leading-[1.06] tracking-[-0.5px] font-extrabold md:text-extended-lg text-balance text-light-on-surface dark:text-dark-on-surface"
+            class="m-0 font-extended text-[clamp(26px,9.1vw_-_4.4px,32px)] leading-[1.06] tracking-[-0.5px] font-extrabold md:max-lg:text-[40px] lg:text-extended-lg text-balance text-light-on-surface dark:text-dark-on-surface"
           >
             {{ l.headline }}
           </h1>
@@ -138,7 +133,7 @@ const hex = (id: (typeof PRESETS)[number]['id']) => PRESETS.find((p) => p.id ===
         <div class="flex flex-col gap-[clamp(10px,1.9dvh,16px)] shrink-0">
           <a
             href="/create"
-            class="min-h-[48px] w-full lg:w-auto lg:min-h-[56px] px-xl lg:px-2xl rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md lg:text-[16px] font-semibold inline-flex items-center justify-center gap-sm whitespace-nowrap hover:opacity-90 focus-ring focus-visible:ring-offset-2 dark:focus-visible:ring-offset-dark-surface"
+            class="min-h-[48px] w-full md:w-auto lg:min-h-[56px] px-xl lg:px-2xl rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md lg:text-[16px] font-semibold inline-flex items-center justify-center gap-sm whitespace-nowrap hover:opacity-90 focus-ring focus-visible:ring-offset-2 dark:focus-visible:ring-offset-dark-surface"
           >
             {{ l.cta }}
             <svg
@@ -163,11 +158,13 @@ const hex = (id: (typeof PRESETS)[number]['id']) => PRESETS.find((p) => p.id ===
       </section>
     </main>
 
-    <footer class="lg:hidden shrink-0 pt-[clamp(12px,2.8dvh,28px)] flex justify-center">
+    <footer class="shrink-0 pt-[clamp(12px,2.8dvh,28px)] flex justify-center">
       <a
         href="https://romezvz.com"
+        target="_blank"
+        rel="noopener"
         class="inline-flex items-center min-h-[32px] px-sm font-caption text-caption-xs text-light-text-secondary dark:text-dark-text-secondary hover:underline underline-offset-4 rounded-sm focus-ring"
-        >{{ l.signature }}</a
+        >{{ l.signature }}<span class="sr-only"> {{ l.newTab }}</span></a
       >
     </footer>
   `,
