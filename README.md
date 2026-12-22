@@ -17,7 +17,7 @@ PROOF turns the numbers of a run (distance, time, pace, elevation) into a typogr
 <p align="center">
   <img src="docs/screenshots/mobile-template.png" alt="Choosing a template, each one drawn with your own data" width="200">
   <img src="docs/screenshots/mobile-style.png" alt="Artwork colour and opacity" width="200">
-  <img src="docs/screenshots/mobile-light.png" alt="PROOF editor in the light theme" width="200">
+  <img src="docs/screenshots/mobile-dark.png" alt="PROOF editor in the dark theme" width="200">
 </p>
 
 ## Features
