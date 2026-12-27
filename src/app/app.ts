@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { Component, effect, inject } from '@angular/core';
 import { LanguageService } from './core/language.service';
 import { OpeningService } from './core/opening.service';
 import { EditorStore } from './editor/editor.store';
@@ -60,4 +61,9 @@ export class App {
   protected readonly i18n = inject(LanguageService);
   protected readonly store = inject(EditorStore);
   protected readonly opening = inject(OpeningService);
+
+  constructor() {
+    const document = inject(DOCUMENT);
+    effect(() => (document.title = `PROOF — ${this.i18n.t().landing.cta}`));
+  }
 }

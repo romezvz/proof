@@ -11,12 +11,10 @@ import { Preferences } from '../ui/preferences';
 import { Wordmark } from '../ui/wordmark';
 
 /** Templates that show the whole activity with a similar weight, ordered so that neighbours look different. */
-const SHOWCASE: TemplateId[] = [
-  '01-swiss-wide',
-  '04-day-banner',
-  '07-split-timing',
-  'o2-triple-headline',
-];
+const SHOWCASE: TemplateId[] = ['headline-pace', 'handwritten', 'echo', 'editorial'];
+
+/** What `.landing-stage` shows of the 1080 px square, with a small margin. */
+const STAGE = { x: 62 / 1080, y: 250 / 1080, w: 956 / 1080, h: 500 / 1080 };
 
 /** The example activity: Sunday Run, 10.00 km in 55:00. */
 const ACTIVITY = { weekday: 0, distance: 10, seconds: 55 * 60 };
@@ -66,6 +64,7 @@ const hex = (id: (typeof PRESETS)[number]['id']) => PRESETS.find((p) => p.id ===
                   class="landing-art"
                   [class.is-active]="i === current()"
                   [model]="model"
+                  [frame]="stage"
                   [color]="color()"
                 />
               }
@@ -143,7 +142,7 @@ const hex = (id: (typeof PRESETS)[number]['id']) => PRESETS.find((p) => p.id ===
         <div class="flex flex-col gap-[clamp(10px,1.9dvh,16px)] shrink-0">
           <a
             href="/create"
-            class="min-h-[48px] w-full md:w-auto lg:min-h-[56px] px-xl lg:px-2xl rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md lg:text-[16px] font-semibold inline-flex items-center justify-center gap-sm whitespace-nowrap hover:opacity-90 focus-ring focus-visible:ring-offset-2 dark:focus-visible:ring-offset-dark-surface"
+            class="press min-h-[48px] w-full md:w-auto lg:min-h-[56px] px-xl lg:px-2xl rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md lg:text-[16px] font-semibold inline-flex items-center justify-center gap-sm whitespace-nowrap hover:opacity-90 focus-ring focus-visible:ring-offset-2 dark:focus-visible:ring-offset-dark-surface"
           >
             {{ l.cta }}
             <svg
@@ -180,6 +179,7 @@ const hex = (id: (typeof PRESETS)[number]['id']) => PRESETS.find((p) => p.id ===
   `,
 })
 export class Landing {
+  protected readonly stage = STAGE;
   protected readonly i18n = inject(LanguageService);
   private readonly theme = inject(ThemeService);
   private readonly document = inject(DOCUMENT);
@@ -199,10 +199,10 @@ export class Landing {
     return SHOWCASE.map((template) => ({
       template,
       day: WEEKDAYS[lang][weekday].toLocaleUpperCase(lang),
+      dayPlain: WEEKDAYS[lang][weekday],
       distance: artDistance(distance),
       time: formatDuration(seconds),
       pace: formatDuration(paceSeconds(distance, seconds)),
-      elev: null,
       labels: this.i18n.t().art,
     }));
   });

@@ -1,28 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { DICTIONARIES } from '../core/i18n';
-import { DEFAULT_TEMPLATE, TEMPLATES, describeArtwork, templateInfo } from './artwork';
+import { DEFAULT_TEMPLATE, TEMPLATES, describeArtwork } from './artwork';
 
 describe('template catalogue', () => {
-  it('has 3 originals, 3 horizontal and 3 square templates, in that order', () => {
-    expect(TEMPLATES).toHaveLength(9);
-    const count = (g: string) => TEMPLATES.filter((t) => t.group === g).length;
-    expect([count('originals'), count('horizontal'), count('square')]).toEqual([3, 3, 3]);
-    expect([...new Set(TEMPLATES.map((t) => t.group))]).toEqual([
-      'originals',
-      'horizontal',
-      'square',
-    ]);
-    expect(TEMPLATES.filter((t) => t.group === 'originals').map((t) => t.id)).toEqual([
+  it('keeps the order chosen for the picker', () => {
+    expect(TEMPLATES.map((t) => t.id)).toEqual([
+      'headline-pace',
+      '01-swiss-wide',
+      'total-block',
       'o1-day-block',
-      'o2-triple-headline',
       'o3-distance-block',
+      '04-horizontal-timing-bar',
+      'echo',
+      'stamp',
+      'bib',
+      'handwritten',
+      'tally',
+      'editorial',
     ]);
-    expect(templateInfo('04-day-banner').group).toBe('horizontal');
   });
 
-  it('starts on O1 Day Block', () => {
-    expect(DEFAULT_TEMPLATE).toBe('o1-day-block');
-    expect(templateInfo(DEFAULT_TEMPLATE).group).toBe('originals');
+  it('starts on the first of the list, Triple Headline', () => {
+    expect(DEFAULT_TEMPLATE).toBe('headline-pace');
+    expect(TEMPLATES[0].id).toBe(DEFAULT_TEMPLATE);
   });
 
   it('names every template in every language, without repeating a name', () => {
@@ -46,16 +46,8 @@ describe('describeArtwork', () => {
       distance: '10.00',
       time: '51:43',
       pace: '5:10',
-      elev: '98',
-      labels: {
-        run: 'CÓRRER',
-        workout: 'SESSIÓ',
-        distance: 'DISTÀNCIA',
-        time: 'TEMPS',
-        pace: 'RITME',
-        elevation: 'DESNIVELL',
-      },
+      labels: DICTIONARIES.ca.art,
     });
-    expect(text).toBe('DIMECRES · 10.00 KM · TEMPS 51:43 · RITME 5:10 /KM · DESNIVELL 98 M');
+    expect(text).toBe('DIMECRES · 10.00 KM · TEMPS 51:43 · RITME 5:10 /KM');
   });
 });

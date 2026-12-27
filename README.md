@@ -7,7 +7,7 @@
   <a href="https://proof.romezvz.com">proof.romezvz.com</a>
 </p>
 
-PROOF turns the numbers of a run (distance, time, pace, elevation) into a typographic design and exports it as a transparent 1080 × 1080 PNG, ready to lay over a photo or a story. It is a free, installable web app: no account, no backend, and your activity never leaves the browser.
+PROOF turns the numbers of a run (distance, time, pace) into a typographic design and exports it as a transparent 1080 × 1080 PNG, ready to lay over a photo or a story. It is a free, installable web app: no account, no backend, and your activity never leaves the browser.
 
 <p align="center">
   <img src="docs/screenshots/desktop.png" alt="PROOF editor on desktop: the artwork beside the Data, Template and Style tabs" width="600">
@@ -22,8 +22,8 @@ PROOF turns the numbers of a run (distance, time, pace, elevation) into a typogr
 
 ## Features
 
-- **Nine templates** in three families: Originals, Horizontal and Square, each rebuilt from its reference design.
-- **Activity data:** distance (`.` or `,` as decimal separator), time as `mm:ss` or `h:mm:ss`, calculated pace, plus optional elevation. The day can be the weekday or your own text, such as a race name.
+- **12 templates**, from wide headlines to handwriting, a stamp or a race bib.
+- **Activity data:** distance (`.` or `,` as decimal separator), time as `mm:ss` or `h:mm:ss`, and calculated pace. The day can be the weekday or your own text, such as a race name.
 - **Style:** preset colours or any HEX value, and artwork opacity. Day, distance, time and pace can each be hidden.
 - **Export:** a transparent PNG named `proof-YYYY-MM-DD-HHMMSS.png`, downloaded the same way on every device, phones included.
 - **One screen:** the artwork, three tabs (Data, Template, Style) and Export, always in view.
@@ -33,7 +33,7 @@ PROOF turns the numbers of a run (distance, time, pace, elevation) into a typogr
 
 ## Privacy
 
-Everything happens in your browser. There is no account, no server-side code, no analytics, no cookies and no third-party requests: fonts and icons are self-hosted. Activity data is never stored; only the theme and language preferences are kept in `localStorage` (`proof-theme`, `proof-lang`). The end-to-end suite checks this.
+Everything happens in your browser. There is no account, no server-side code, no analytics, no cookies and no third-party requests: fonts and icons are self-hosted. Activity data and designs are never stored; only the theme and language preferences are kept in `localStorage` (`proof-theme`, `proof-lang`). The end-to-end suite checks this.
 
 ## How it works
 
@@ -99,7 +99,7 @@ e2e/                      # end-to-end suite (Puppeteer + installed Chrome)
 ## Quality
 
 - **CI:** every push and pull request runs the Prettier check, the strict type check, the unit tests and a production build ([workflow](.github/workflows/ci.yml)).
-- **End-to-end:** 81 checks in a real Chrome, including a real PNG export, validation, the tabs and templates, persistence, privacy, the landing, the install action, the opening of the installed app, the 404 page, layouts from 320 to 1920 px, accessible names and focus, and a clean console and network. See [`e2e/`](e2e/).
+- **End-to-end:** 87 checks in a real Chrome, including a real PNG export, validation, the tabs and templates, persistence, privacy, the landing, the install action, the opening of the installed app, the 404 page, layouts from 320 to 1920 px, accessible names and focus, and a clean console and network. See [`e2e/`](e2e/).
 - **Security:** a strict Content Security Policy limited to the app's own origin, HSTS, COOP and the usual hardening headers in [`public/_headers`](public/_headers). No runtime dependencies beyond Angular.
 - **Dependencies:** Dependabot opens grouped monthly updates.
 

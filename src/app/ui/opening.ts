@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Component, ElementRef, afterNextRender, inject, signal } from '@angular/core';
 import { OpeningService } from '../core/opening.service';
 import { loadArtFonts } from '../editor/artwork';
+import { EditorStore } from '../editor/editor.store';
 
 /** A line of the artwork: where it is on screen, and where to find it in the image. */
 interface Line {
@@ -89,13 +90,14 @@ export class Opening {
   protected readonly image = signal('');
   protected readonly box = signal({ left: 0, top: 0, width: 0, height: 0 });
 
+  private readonly store = inject(EditorStore);
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
     // The card draws its artwork once the fonts are in; one frame later it can be copied.
     afterNextRender(() =>
-      loadArtFonts().then(() =>
+      loadArtFonts(this.store.template()).then(() =>
         requestAnimationFrame(() => requestAnimationFrame(() => this.start())),
       ),
     );

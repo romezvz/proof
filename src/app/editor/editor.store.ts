@@ -1,17 +1,15 @@
-import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Injectable, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { LanguageService } from '../core/language.service';
 import { Lang, WEEKDAYS } from '../core/i18n';
 import {
   distanceError,
   artDistance,
-  artInteger,
   customDayLabel,
   formatDistance,
   formatDuration,
-  integerError,
+  localizeDistance,
   paceSeconds,
   parseDistance,
-  parseInteger,
   parseTime,
   timeError,
 } from './activity';
@@ -22,7 +20,7 @@ export const CUSTOM_DAY = 7;
 /** Longest custom day text: the templates shrink it to fit, this keeps it a headline. */
 export const CUSTOM_DAY_MAX = 28;
 
-/** Data that can be hidden. Elevation needs no switch: leaving it empty hides it. */
+/** Data that can be hidden. */
 export type Metric = 'weekday' | 'distance' | 'time' | 'pace';
 
 /** Artwork colour presets of the final Stitch export; Bone is the initial one. */
@@ -48,7 +46,7 @@ const ALL_VISIBLE: Record<Metric, boolean> = {
 
 /**
  * Editor state. Lives for the whole page view: theme and language changes never touch it.
- * Only theme and language are persisted (handoff: the MVP is local and keeps no activity data).
+ * Nothing is stored: a reload starts clean (Jose, 2026-12-27).
  */
 @Injectable({ providedIn: 'root' })
 export class EditorStore {
@@ -62,7 +60,6 @@ export class EditorStore {
   readonly weekday = signal(new Date().getDay());
   /** Free text for the day slot (a race name, «CURSA DE LA MERCÈ»…), used when weekday is CUSTOM_DAY. */
   readonly customDayText = signal('');
-  readonly elevText = signal('');
 
   // Template and style.
   readonly template = signal<TemplateId>(DEFAULT_TEMPLATE);
@@ -74,16 +71,35 @@ export class EditorStore {
 
   readonly distance = computed(() => parseDistance(this.distanceText()));
   readonly seconds = computed(() => parseTime(this.timeText()));
+
+  /** Required field being typed in: a half-typed value must not take its data off the artwork. */
+  readonly editing = signal<'distance' | 'time' | null>(null);
+  private readonly lastDistance = linkedSignal<number | null, number | null>({
+    source: this.distance,
+    computation: (value, previous) => value ?? previous?.value ?? null,
+  });
+  private readonly lastSeconds = linkedSignal<number | null, number | null>({
+    source: this.seconds,
+    computation: (value, previous) => value ?? previous?.value ?? null,
+  });
+  /** What the artwork shows: while its field is edited, the last valid value. */
+  private readonly shownDistance = computed(() => {
+    const last = this.lastDistance();
+    return this.editing() === 'distance' ? last : this.distance();
+  });
+  private readonly shownSeconds = computed(() => {
+    const last = this.lastSeconds();
+    return this.editing() === 'time' ? last : this.seconds();
+  });
   readonly pace = computed(() => {
-    const d = this.distance();
-    const s = this.seconds();
+    const d = this.shownDistance();
+    const s = this.shownSeconds();
     return d !== null && s !== null ? formatDuration(paceSeconds(d, s)) : null;
   });
 
   readonly errors = computed(() => ({
     distance: distanceError(this.distanceText()),
     time: timeError(this.timeText()),
-    elev: integerError(this.elevText()),
   }));
 
   readonly color = computed(() => {
@@ -102,7 +118,12 @@ export class EditorStore {
   });
 
   readonly requiredValid = computed(() => this.distance() !== null && this.seconds() !== null);
-  readonly canExport = computed(() => this.requiredValid() && this.opacity() > 0);
+  /** Whether any data is left on the artwork: with everything hidden, some templates are blank. */
+  readonly hasData = computed(() => {
+    const { day, distance, time, pace } = this.art();
+    return [day, distance, time, pace].some((value) => value !== null);
+  });
+  readonly canExport = computed(() => this.requiredValid() && this.opacity() > 0 && this.hasData());
 
   /** Data the current template leaves out. */
   readonly without = computed(() => templateInfo(this.template()).without ?? []);
@@ -113,30 +134,32 @@ export class EditorStore {
   artFor(template: TemplateId): ArtModel {
     const lang = this.i18n.lang();
     const vis = this.visible();
-    const distance = this.distance();
-    const seconds = this.seconds();
-    const elev = parseInteger(this.elevText());
+    const distance = this.shownDistance();
+    const seconds = this.shownSeconds();
     const without = templateInfo(template).without ?? [];
     return {
       template,
       day: vis.weekday && !without.includes('day') ? this.dayText(lang) : null,
-      distance: vis.distance && distance !== null ? artDistance(distance) : null,
-      time: vis.time && seconds !== null ? formatDuration(seconds) : null,
-      pace: vis.pace ? this.pace() : null,
-      elev: elev !== null && !without.includes('elev') ? artInteger(elev) : null,
+      dayPlain: vis.weekday && !without.includes('day') ? this.plainDay(lang) : null,
+      distance:
+        vis.distance && distance !== null && !without.includes('distance')
+          ? artDistance(distance)
+          : null,
+      time:
+        vis.time && seconds !== null && !without.includes('time') ? formatDuration(seconds) : null,
+      pace: vis.pace && !without.includes('pace') ? this.pace() : null,
       labels: this.i18n.t().art,
     };
   }
 
   constructor() {
-    // A language change rewrites a valid distance with that language's decimal separator.
+    // A language change rewrites the distance with that language's decimal separator.
     let previous: Lang = this.i18n.lang();
     effect(() => {
       const lang = this.i18n.lang();
       if (lang === previous) return;
       previous = lang;
-      const d = untracked(this.distance);
-      if (d !== null) this.distanceText.set(formatDistance(d, lang));
+      this.distanceText.update((text) => localizeDistance(text, lang));
     });
   }
 
@@ -158,5 +181,11 @@ export class EditorStore {
     if (this.weekday() !== CUSTOM_DAY)
       return WEEKDAYS[lang][this.weekday()].toLocaleUpperCase(lang);
     return customDayLabel(this.customDayText(), lang);
+  }
+
+  /** The same slot as people write it: Domingo, Marató de Barcelona. */
+  private plainDay(lang: Lang): string | null {
+    if (this.weekday() !== CUSTOM_DAY) return WEEKDAYS[lang][this.weekday()];
+    return this.customDayText().trim().replace(/\s+/g, ' ') || null;
   }
 }

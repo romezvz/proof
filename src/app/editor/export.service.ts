@@ -22,7 +22,7 @@ export class ExportService {
   }
 
   async run(): Promise<void> {
-    if (this.state() === 'exporting' || this.store.opacity() === 0) return;
+    if (this.state() === 'exporting' || this.store.opacity() === 0 || !this.store.hasData()) return;
     if (!this.store.requiredValid()) {
       this.state.set('invalid');
       return;

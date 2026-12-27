@@ -77,7 +77,7 @@ function defaultChrome() {
   // 1. Load, document, art
   const res = await go();
   check('editor 200', res.status() === 200);
-  check('title', (await page.title()) === 'PROOF — Proof of effort.', await page.title());
+  check('title, in the language of the app', (await page.title()) === 'PROOF — Create your proof', await page.title());
   check('one h1 (wordmark with alt)', await page.$$eval('h1', (h) => h.length === 1 && !!h[0].querySelector('img[alt]')));
   check('lang attribute', (await page.$eval('html', (h) => h.lang)) === 'en');
   const ink0 = await canvasInk();
@@ -101,29 +101,44 @@ function defaultChrome() {
   await setInput('input[inputmode="decimal"]', '10');
   check('error clears when fixed', (await page.$('#time-error')) === null);
 
-  // 3. More stats
-  const more = 'button[aria-controls="more-stats-panel"]';
-  await page.click(more);
+  // What people type: official distances, digits alone, half-typed values
+  const time = 'input[inputmode="numeric"]';
+  const value = (sel) => page.$eval(sel, (e) => e.value);
+  const retype = async (sel, keys) => {
+    await page.focus(sel);
+    await page.$eval(sel, (e) => e.select());
+    await page.keyboard.press('Backspace');
+    await page.keyboard.type(keys);
+    await sleep(100);
+  };
+  await retype('input[inputmode="decimal"]', '42.195');
+  await retype(time, '35959');
+  check('marathon distance and digits alone are valid', (await value(time)) === '3:59:59' && (await described()).includes('42.20 KM') && (await described()).includes('3:59:59'), await described());
+  await retype(time, '120:00');
+  check('colons typed by hand are kept', (await value(time)) === '120:00' && (await described()).includes('2:00:00'), await value(time));
+  await retype(time, '5500');
+  await page.keyboard.press('Home');
+  await page.keyboard.type('1');
+  check('a digit added at the start moves the colons', (await value(time)) === '1:55:00', await value(time));
+  await retype(time, '5');
+  check('a half-typed time keeps the last one on the artwork', (await described()).includes('TIME') && (await page.$('#time-error')) === null && (await page.$eval('app-export-bar > button', (b) => b.disabled)));
+  await retype(time, '5500');
+  await retype('input[inputmode="decimal"]', '10');
+
+  // 3. The day
+  await page.select('#editor-panel select', '7');
   await sleep(200);
-  check('more stats opens', (await page.$eval(more, (b) => b.getAttribute('aria-expanded'))) === 'true' && (await page.$eval('#more-stats-panel', (e) => e.offsetHeight > 0)));
-  await page.select('#more-stats-panel select', '7');
-  await sleep(200);
-  const custom = await page.$('#more-stats-panel input[maxlength]');
+  const custom = await page.$('#editor-panel input[maxlength]');
   check('custom day field appears', !!custom);
   if (custom) {
     await custom.type('Race day');
     await sleep(200);
     check('custom day reaches the artwork', (await described()).toUpperCase().includes('RACE DAY'));
   }
-  const elev = '#more-stats-panel input[inputmode="numeric"]';
-  await setInput(elev, '122');
-  check('elevation reaches the artwork', (await described()).includes('122 M'));
-  await setInput(elev, '');
-  await page.focus(elev);
-  for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace');
-  await page.click(more);
+  check('no elevation among the data', !/elev/i.test(await text('#editor-panel')) && (await page.$$('#editor-panel input')).length === 3);
+  await page.select('#editor-panel select', '3');
   await sleep(200);
-  check('more stats closes', await page.$eval('#more-stats-panel', (e) => e.offsetHeight === 0));
+  check('a weekday takes the own text away', (await described()).includes('WEDNESDAY') && !(await page.$('#editor-panel input[maxlength]')));
   const chip = '[role="switch"][data-metric="weekday"]';
   const chipOn = () => page.$eval(chip, (e) => e.getAttribute('aria-checked') === 'true');
   check('4 rows can be shown or hidden', (await page.$$('[role="switch"]')).length === 4);
@@ -134,6 +149,11 @@ function defaultChrome() {
   await page.click(chip);
   await sleep(200);
   check('showing it brings it back', (await chipOn()) && (await described()) === shown);
+  for (const b of await page.$$('[role="switch"]')) await b.click();
+  await sleep(200);
+  check('nothing shown: export blocked with a note', (await page.$eval('app-export-bar > button', (b) => b.disabled)) && /at least one/.test(await text('app-export-bar [role="status"]')), await text('app-export-bar [role="status"]'));
+  for (const b of await page.$$('[role="switch"]')) await b.click();
+  await sleep(200);
 
   // 4. Tabs and templates
   check('3 tabs, one selected', (await page.$$('[role="tab"]')).length === 3 && (await page.$$('[role="tab"][aria-selected="true"]')).length === 1);
@@ -142,7 +162,7 @@ function defaultChrome() {
   await sleep(300);
   check('arrow keys change tab and keep focus', await page.$eval('#tab-template', (t) => t.getAttribute('aria-selected') === 'true' && t === document.activeElement));
   const tplCount = await page.$$eval('[data-template]', (b) => b.length);
-  check('9 templates', tplCount === 9, `${tplCount}`);
+  check('12 templates', tplCount === 12, `${tplCount}`);
   check('current template marked', (await page.$$('[data-template][aria-pressed="true"]')).length === 1);
   const cardBox = () => page.$eval('main > section', (e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); });
   const before = (await canvasInk()).h;
@@ -158,13 +178,6 @@ function defaultChrome() {
       await sleep(60);
       if ((await canvasInk()).h === full) idle.push(`${id} ${metric}`);
       await flip();
-    }
-    if (await page.$(elev)) {
-      const set = (v) => page.$eval(elev, (e, x) => { e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); }, v);
-      await set('122');
-      await sleep(60);
-      if ((await canvasInk()).h === full) idle.push(`${id} elev`);
-      await set('');
     }
     await tab('template');
   }
@@ -195,6 +208,9 @@ function defaultChrome() {
   await sleep(200);
   check('preset selects', (await radios[2].evaluate((r) => r.getAttribute('aria-checked'))) === 'true');
   check('dark artwork gets a light card', (await card()) !== darkCard);
+  await page.keyboard.press('ArrowRight');
+  await sleep(200);
+  check('arrow keys move between colours', await radios[3].evaluate((r) => r.getAttribute('aria-checked') === 'true' && r === document.activeElement));
   await radios[4].click();
   await sleep(300);
   check('custom colour opens the picker', (await page.$('#custom-picker-panel')) !== null);
@@ -251,9 +267,15 @@ function defaultChrome() {
   await page.evaluate(() => [...document.querySelectorAll('app-site-header button')].find((b) => /oscuro|dark|fosc/i.test(b.getAttribute('aria-label') || '')).click());
   await sleep(200);
   check('theme toggles to dark', await page.$eval('html', (h) => h.classList.contains('dark')));
+  await page.click('#tab-data');
+  await sleep(200);
+  await setInput('#editor-panel input[inputmode="decimal"]', '12,5');
+  const designed = await described();
   await page.reload({ waitUntil: 'networkidle0' });
   await sleep(300);
   check('language and theme persist after reload', (await page.$eval('html', (h) => h.lang)) === 'es' && (await page.$eval('html', (h) => h.classList.contains('dark'))));
+  const reloaded = await described();
+  check('a reload starts clean: only theme and language are kept', reloaded !== designed && reloaded.includes('10.00 KM') && reloaded.includes('55:00') && (await page.evaluate(() => Object.keys(localStorage).sort().join())) === 'proof-lang,proof-theme', `${designed} → ${reloaded}`);
   await page.click('app-site-header button[aria-haspopup]');
   await sleep(200);
   await page.evaluate(() => [...document.querySelectorAll('[role="menuitemradio"]')].find((b) => /Català/.test(b.textContent)).click());
@@ -262,7 +284,7 @@ function defaultChrome() {
 
   // 9. Privacy
   const storage = await page.evaluate(() => ({ keys: Object.keys(localStorage), session: sessionStorage.length, cookies: document.cookie }));
-  check('only proof-* preferences stored', storage.keys.every((k) => k.startsWith('proof-')), storage.keys.join(','));
+  check('only proof-* keys stored', storage.keys.every((k) => k.startsWith('proof-')), storage.keys.join(','));
   check('no cookies or session storage', !storage.cookies && storage.session === 0);
 
   // 10. 404 page

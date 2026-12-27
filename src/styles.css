@@ -204,9 +204,26 @@
     }
   }
 
-  /* Stitch text input. */
+  /* Stitch text input. 16 px on touch screens: below that, iPhones zoom the page on focus. */
   .field {
-    @apply rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-divider dark:border-dark-divider text-light-on-surface dark:text-dark-on-surface font-body text-body-md focus:outline-none focus:border-light-divider dark:focus:border-dark-divider focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary;
+    @apply rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-divider dark:border-dark-divider text-light-on-surface dark:text-dark-on-surface font-body text-[16px] leading-[20px] mouse:text-body-md focus:outline-none focus:border-light-divider dark:focus:border-dark-divider focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary;
+  }
+
+  /* Press feedback for the buttons that act, along with their colour changes. */
+  .press {
+    transition:
+      transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+      color 120ms ease-out,
+      background-color 120ms ease-out,
+      border-color 120ms ease-out;
+  }
+  .press:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .press:active:not(:disabled) {
+      transform: none;
+    }
   }
 
   .field-error {

@@ -35,20 +35,35 @@
   font-display: swap;
   src: url(/fonts/anybody-wide-900-latin.woff2) format('woff2');
 }
-/* Anybody at width 125, weights 700 and 800: small text of the Originals (O1, O3). */
-@font-face {
-  font-family: 'Anybody Text';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url(/fonts/anybody-text-700-latin.woff2) format('woff2');
-}
+/* Anybody at width 125, weight 800: small text of the Originals (O1, O3). */
 @font-face {
   font-family: 'Anybody Text';
   font-style: normal;
   font-weight: 800;
   font-display: swap;
   src: url(/fonts/anybody-text-800-latin.woff2) format('woff2');
+}
+/* Faces of single templates: loaded only when one of them is drawn. */
+@font-face {
+  font-family: 'Reenie Beanie';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/reenie-beanie-latin.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/instrument-serif-latin.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/instrument-serif-italic-latin.woff2) format('woff2');
 }
 /* Subset of the icon font: the editor uses add, check, expand_less and expand_more. */
 @font-face {

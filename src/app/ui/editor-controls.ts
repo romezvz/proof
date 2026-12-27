@@ -1,15 +1,23 @@
 import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { LanguageService } from '../core/language.service';
 import { WEEKDAYS } from '../core/i18n';
-import { CUSTOM_DAY, CUSTOM_DAY_MAX, EditorStore, Metric, PRESETS } from '../editor/editor.store';
-import { TEMPLATES, paceMarks } from '../editor/artwork';
+import {
+  CUSTOM_DAY,
+  CUSTOM_DAY_MAX,
+  ColorChoice,
+  EditorStore,
+  Metric,
+  PRESETS,
+} from '../editor/editor.store';
+import { maskTime } from '../editor/activity';
+import { ArtData, TEMPLATES, paceMarks } from '../editor/artwork';
 import { ColorPicker } from './color-picker';
 import { TemplateThumb } from './template-thumb';
 
 const TABS = ['data', 'template', 'style'] as const;
 type Tab = (typeof TABS)[number];
 
-type Field = 'distance' | 'time' | 'elev';
+type Field = 'distance' | 'time';
 
 /** The editor's controls, one group at a time: Data, Template and Style (tabs like the ones in AXIS). */
 @Component({
@@ -34,8 +42,7 @@ export class EditorControls {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly strip = viewChild<ElementRef<HTMLElement>>('strip');
 
-  protected readonly moreOpen = signal(false);
-  /** Fields left at least once: their errors show from then on. */
+  /** Fields left with a wrong value: the error stays until it is fixed. */
   protected readonly touched = signal<Partial<Record<Field, boolean>>>({});
 
   protected readonly weekdays = computed(() => WEEKDAYS[this.i18n.lang()]);
@@ -48,9 +55,11 @@ export class EditorControls {
       { metric: 'time', label: t.time },
       { metric: 'pace', label: t.pace },
     ];
-    return this.store.without().includes('day')
-      ? list
-      : [{ metric: 'weekday' as Metric, label: t.day }, ...list];
+    const without = this.store.without();
+    const shown = list.filter((s) => !without.includes(s.metric as ArtData));
+    return without.includes('day')
+      ? shown
+      : [{ metric: 'weekday' as Metric, label: t.day }, ...shown];
   });
 
   /** Black or white, whichever reads better on the custom swatch. */
@@ -65,8 +74,13 @@ export class EditorControls {
     effect(() => {
       const strip = this.strip()?.nativeElement;
       const current = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
-      if (strip && current)
+      if (strip && current) {
         strip.scrollLeft = current.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2;
+        // From 1024 px the templates are a grid and the panel scrolls.
+        const panel = strip.parentElement!;
+        if (strip.scrollWidth <= strip.clientWidth)
+          panel.scrollTop = current.offsetTop - (panel.clientHeight - current.offsetHeight) / 2;
+      }
     });
   }
 
@@ -94,7 +108,8 @@ export class EditorControls {
   }
 
   protected touch(field: Field): void {
-    this.touched.update((t) => ({ ...t, [field]: true }));
+    if (this.store.editing() === field) this.store.editing.set(null);
+    this.touched.update((t) => ({ ...t, [field]: !!this.store.errors()[field] }));
   }
 
   protected input(field: Field, event: Event): void {
@@ -102,9 +117,39 @@ export class EditorControls {
     const target = {
       distance: this.store.distanceText,
       time: this.store.timeText,
-      elev: this.store.elevText,
     }[field];
     target.set(value);
+    if (!this.store.errors()[field]) this.touched.update((t) => ({ ...t, [field]: false }));
+  }
+
+  /** Set once a colon is typed by hand (120:00): the field stays as written until emptied. */
+  private ownColons = false;
+
+  /** Time: digits get their colons as they are typed, wherever the cursor is. */
+  protected inputTime(event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const { data, inputType, isComposing } = event as InputEvent;
+    const typed = !!inputType && inputType !== 'insertFromPaste' && !isComposing;
+    if (!field.value) this.ownColons = false;
+    else if (!typed) this.ownColons = field.value.includes(':');
+    else if (data === ':' && !this.ownColons) {
+      // The colons added so far go: only the typed ones count.
+      this.ownColons = true;
+      const at = field.selectionStart ?? field.value.length;
+      const digits = (text: string) => text.replace(/:/g, '');
+      field.value = digits(field.value.slice(0, at)) + ':' + digits(field.value.slice(at));
+    }
+    if (typed && !this.ownColons && /^[\d:]+$/.test(field.value)) {
+      const from = field.selectionStart ?? field.value.length;
+      const after = field.value.slice(from).replace(/\D/g, '').length;
+      field.value = maskTime(field.value);
+      // The cursor keeps the same digits after it.
+      let at = field.value.length;
+      for (let left = after; left > 0 && at > 0; at--) if (field.value[at - 1] !== ':') left--;
+      if (after && field.value[at - 1] === ':') at--;
+      field.setSelectionRange(at, at);
+    }
+    this.input('time', event);
   }
 
   protected setWeekday(event: Event): void {
@@ -120,6 +165,33 @@ export class EditorControls {
 
   protected pickCustom(): void {
     this.store.colorChoice.set('custom');
+    // On low screens the picker opens past the edge of the panel.
+    requestAnimationFrame(() =>
+      this.host.nativeElement
+        .querySelector('#custom-picker-panel')
+        ?.scrollIntoView({ block: 'nearest' }),
+    );
+  }
+
+  /** Radio group keys: arrows, Home and End choose and move the focus. */
+  protected onColorKey(event: KeyboardEvent): void {
+    const choices: ColorChoice[] = [...PRESETS.map((p) => p.id), 'custom'];
+    const at = choices.indexOf(this.store.colorChoice());
+    const moves: Record<string, number> = {
+      ArrowRight: at + 1,
+      ArrowDown: at + 1,
+      ArrowLeft: at - 1,
+      ArrowUp: at - 1,
+      Home: 0,
+      End: -1,
+    };
+    const move = moves[event.key];
+    if (move === undefined) return;
+    event.preventDefault();
+    const next = (move + choices.length) % choices.length;
+    if (choices[next] === 'custom') this.pickCustom();
+    else this.store.colorChoice.set(choices[next]);
+    this.host.nativeElement.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus();
   }
 
   protected setOpacity(event: Event): void {

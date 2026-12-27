@@ -5,7 +5,7 @@ import { ArtModel, EXPORT_SIZE, drawArtwork, loadArtFonts } from './artwork';
  * after the template fonts are available.
  */
 export async function renderPng(model: ArtModel, color: string, opacity: number): Promise<Blob> {
-  await loadArtFonts();
+  await loadArtFonts(model.template);
   await document.fonts.ready;
   const canvas = document.createElement('canvas');
   canvas.width = EXPORT_SIZE;

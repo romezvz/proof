@@ -68,7 +68,7 @@ function hsvToHex({ h, s, v }: Hsv): string {
         round(hsv().v * 100) +
         ' %'
       "
-      class="relative h-36 lg:h-28 rounded cursor-crosshair touch-none select-none focus-ring"
+      class="relative h-36 max-lg:[@media(max-height:700px)]:h-16 lg:h-28 rounded cursor-crosshair touch-none select-none focus-ring"
       [style.background-color]="hueColor()"
       (pointerdown)="startArea($event, area)"
       (pointermove)="moveArea($event, area)"
@@ -123,7 +123,7 @@ function hsvToHex({ h, s, v }: Hsv): string {
           (blur)="onHexBlur()"
           [attr.aria-label]="t.hexValue"
           [attr.aria-invalid]="hexInvalid()"
-          class="w-full bg-transparent border-0 p-0 font-mono text-body-md uppercase text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-0"
+          class="w-full bg-transparent border-0 p-0 font-mono text-[16px] mouse:text-body-md uppercase text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:ring-0"
         />
       </label>
     </div>

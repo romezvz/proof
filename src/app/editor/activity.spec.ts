@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   artDistance,
   customDayLabel,
-  artInteger,
   formatDistance,
   formatDuration,
-  integerError,
+  localizeDistance,
+  maskTime,
   paceSeconds,
   parseDistance,
   parseTime,
@@ -21,8 +21,21 @@ describe('activity', () => {
     expect(parseDistance('10.50')).toBe(10.5);
     expect(parseDistance('0')).toBeNull();
     expect(parseDistance('1,000.5')).toBeNull();
-    expect(parseDistance('10.123')).toBeNull();
+    expect(parseDistance('10.12345')).toBeNull();
+    expect(parseDistance('0.001')).toBeNull();
     expect(parseDistance('abc')).toBeNull();
+  });
+
+  it('accepts the official marathon and half marathon distances', () => {
+    expect(parseDistance('42,195')).toBe(42.195);
+    expect(parseDistance('21.0975')).toBe(21.0975);
+    expect(artDistance(42.195)).toBe('42.20');
+    expect(localizeDistance('42.195', 'es')).toBe('42,195');
+  });
+
+  it('adds the colons to a time typed as digits', () => {
+    const typed = ['5', '55', '553', '5530', '14530', '1234567'];
+    expect(typed.map(maskTime)).toEqual(['5', '55', '5:53', '55:30', '1:45:30', '12:34:56']);
   });
 
   it('formats distance with the language separator', () => {
@@ -34,7 +47,6 @@ describe('activity', () => {
   it('writes artwork numbers alike in every language: decimal point, no grouping', () => {
     expect(artDistance(10)).toBe('10.00');
     expect(artDistance(21.0975)).toBe('21.10');
-    expect(artInteger(1234.4)).toBe('1234');
   });
 
   it('parses m:ss and h:mm:ss', () => {
@@ -48,12 +60,6 @@ describe('activity', () => {
 
   it('formats long durations with hours', () => {
     expect(formatDuration(3725)).toBe('1:02:05');
-  });
-
-  it('treats empty optional values as valid', () => {
-    expect(integerError('')).toBeNull();
-    expect(integerError('98')).toBeNull();
-    expect(integerError('9.8')).toBe('integer');
   });
 
   it('writes a custom day text as a headline, keeping every letter', () => {

@@ -2,20 +2,20 @@ import { Lang } from '../core/i18n';
 
 /** Pure parsing, validation and formatting of the activity values. */
 
-export type FieldError = 'distance' | 'time' | 'integer' | null;
+export type FieldError = 'distance' | 'time' | null;
 
 const MAX_DISTANCE_KM = 999.99;
-const MAX_INTEGER = 99999;
 
 /**
  * Distance in km. Both "." and "," are accepted as the decimal separator in every language
- * (a phone keypad shows the device's separator, not the page's). Up to 2 decimals, no grouping.
+ * (a phone keypad shows the device's separator, not the page's). Up to 4 decimals (42.195 and 21.0975 are the
+ * official distances), no grouping; the artwork shows 2.
  */
 export function parseDistance(text: string): number | null {
   const clean = text.trim();
-  if (!/^\d{1,3}([.,]\d{1,2})?$/.test(clean)) return null;
+  if (!/^\d{1,3}([.,]\d{1,4})?$/.test(clean)) return null;
   const value = Number(clean.replace(',', '.'));
-  return value > 0 && value <= MAX_DISTANCE_KM ? value : null;
+  return value >= 0.005 && value <= MAX_DISTANCE_KM ? value : null;
 }
 
 /** Time as m:ss / mm:ss (minutes may exceed 59) or h:mm:ss. Returns total seconds. */
@@ -34,12 +34,20 @@ export function parseTime(text: string): number | null {
   return null;
 }
 
-/** Optional whole number (elevation). Empty means "no value". */
-export function parseInteger(text: string): number | null {
-  const clean = text.trim();
-  if (!/^\d{1,5}$/.test(clean)) return null;
-  const value = Number(clean);
-  return value <= MAX_INTEGER ? value : null;
+/**
+ * Colons for a time typed as plain digits, filled from the right: 5500 → 55:00, 14530 → 1:45:30.
+ * Phone number pads have no colon key.
+ */
+export function maskTime(text: string): string {
+  return text
+    .replace(/\D/g, '')
+    .slice(0, 6)
+    .replace(/\B(?=(\d{2})+$)/g, ':');
+}
+
+/** The same distance with the decimal separator of the language. */
+export function localizeDistance(text: string, lang: Lang): string {
+  return text.replace(/[.,]/, lang === 'en' ? '.' : ',');
 }
 
 /** Seconds per km, rounded to the second. */
@@ -69,11 +77,8 @@ export function formatDistance(km: number, lang: Lang): string {
  * The distance field keeps the separator of the interface language.
  */
 export function artDistance(km: number): string {
-  return km.toFixed(2);
-}
-
-export function artInteger(value: number): string {
-  return String(Math.round(value));
+  // Rounded first: 42.195 is a hair below in binary.
+  return (Math.round(km * 100 + 1e-6) / 100).toFixed(2);
 }
 
 /** Error for a field's current text; empty optional fields are valid. */
@@ -83,10 +88,6 @@ export function distanceError(text: string): FieldError {
 
 export function timeError(text: string): FieldError {
   return parseTime(text) === null ? 'time' : null;
-}
-
-export function integerError(text: string): FieldError {
-  return text.trim() === '' || parseInteger(text) !== null ? null : 'integer';
 }
 
 /** Custom text for the day slot: trimmed, single spaces, upper case; empty leaves the slot empty. */

@@ -37,7 +37,7 @@
 >
   @switch (tab()) {
     @case ('data') {
-      <div class="min-h-[196px] flex flex-col gap-md">
+      <div class="min-h-[208px] flex flex-col gap-md">
         <div class="grid grid-cols-2 gap-md">
           <label class="flex flex-col gap-xs">
             <span class="field-label">{{ t.distanceLabel }}</span>
@@ -48,6 +48,7 @@
               required
               [value]="store.distanceText()"
               (input)="input('distance', $event)"
+              (focus)="store.editing.set('distance')"
               (blur)="touch('distance')"
               [attr.aria-invalid]="!!error('distance')"
               aria-describedby="distance-error"
@@ -72,7 +73,8 @@
               required
               placeholder="mm:ss"
               [value]="store.timeText()"
-              (input)="input('time', $event)"
+              (input)="inputTime($event)"
+              (focus)="store.editing.set('time')"
               (blur)="touch('time')"
               [attr.aria-invalid]="!!error('time')"
               aria-describedby="time-error"
@@ -89,7 +91,8 @@
           </label>
         </div>
 
-        <div class="flex items-center justify-between gap-md">
+        <!-- The pace, under the distance; the day, under the time. -->
+        <div class="grid grid-cols-2 items-center gap-md min-h-[44px] mouse:min-h-[40px]">
           <p role="status" aria-live="polite" class="m-0 flex items-baseline gap-xs">
             <span class="field-label">{{ t.pace }}</span>
             <span
@@ -97,87 +100,37 @@
               >{{ pace() }} /km</span
             >
           </p>
-          <!-- Always open from 1024 px, where there is room; gone when the template uses neither. -->
-          @if (store.without().length < 2) {
-            <button
-              type="button"
-              [attr.aria-expanded]="moreOpen()"
-              aria-controls="more-stats-panel"
-              (click)="moreOpen.set(!moreOpen())"
-              class="lg:hidden min-h-[44px] -my-md -mr-xs px-xs inline-flex items-center gap-xs rounded font-label text-label-md text-light-on-surface/70 dark:text-dark-text-secondary focus-ring"
+          @if (!store.without().includes('day')) {
+            <select
+              [attr.aria-label]="t.weekdayLabel"
+              (change)="setWeekday($event)"
+              class="field min-h-[44px] mouse:min-h-[40px] w-full pl-md"
             >
-              {{ t.moreStats }}
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{
-                moreOpen() ? 'expand_less' : 'expand_more'
-              }}</span>
-            </button>
+              @for (day of weekdays(); track $index) {
+                <option [value]="$index" [selected]="$index === store.weekday()">
+                  {{ day }}
+                </option>
+              }
+              <option [value]="customDay" [selected]="store.weekday() === customDay">
+                {{ t.customDay }}
+              </option>
+            </select>
           }
         </div>
 
-        @if (store.without().length < 2) {
-          <div
-            id="more-stats-panel"
-            class="grid-cols-2 gap-md lg:grid"
-            [class]="moreOpen() ? 'grid' : 'hidden'"
-          >
-            @if (!store.without().includes('day')) {
-              <label class="flex flex-col gap-xs">
-                <span class="field-label">{{ t.weekdayLabel }}</span>
-                <select
-                  (change)="setWeekday($event)"
-                  class="field min-h-[44px] mouse:min-h-[40px] w-full pl-md"
-                >
-                  @for (day of weekdays(); track $index) {
-                    <option [value]="$index" [selected]="$index === store.weekday()">
-                      {{ day }}
-                    </option>
-                  }
-                  <option [value]="customDay" [selected]="store.weekday() === customDay">
-                    {{ t.customDay }}
-                  </option>
-                </select>
-              </label>
-            }
-            @if (!store.without().includes('elev')) {
-              <label class="flex flex-col gap-xs">
-                <span class="field-label">{{ t.elevLabel }}</span>
-                <input
-                  type="text"
-                  inputmode="numeric"
-                  autocomplete="off"
-                  placeholder="—"
-                  [value]="store.elevText()"
-                  (input)="input('elev', $event)"
-                  (blur)="touch('elev')"
-                  [attr.aria-invalid]="!!error('elev')"
-                  aria-describedby="elev-error"
-                  class="field min-h-[44px] mouse:min-h-[40px] w-full px-md tabular-nums"
-                  [class.field-error]="!!error('elev')"
-                />
-                @if (error('elev'); as message) {
-                  <span
-                    id="elev-error"
-                    class="font-label text-label-sm text-light-error dark:text-dark-error"
-                    >{{ message }}</span
-                  >
-                }
-              </label>
-            }
-            @if (!store.without().includes('day') && store.weekday() === customDay) {
-              <label class="col-span-2 flex flex-col gap-xs">
-                <span class="field-label">{{ t.customDayLabel }}</span>
-                <input
-                  type="text"
-                  autocomplete="off"
-                  [attr.maxlength]="customDayMax"
-                  [placeholder]="t.customDayPlaceholder"
-                  [value]="store.customDayText()"
-                  (input)="setCustomDay($event)"
-                  class="field min-h-[44px] mouse:min-h-[40px] w-full px-md"
-                />
-              </label>
-            }
-          </div>
+        @if (!store.without().includes('day') && store.weekday() === customDay) {
+          <label class="flex flex-col gap-xs">
+            <span class="field-label">{{ t.customDayLabel }}</span>
+            <input
+              type="text"
+              autocomplete="off"
+              [attr.maxlength]="customDayMax"
+              [placeholder]="t.customDayPlaceholder"
+              [value]="store.customDayText()"
+              (input)="setCustomDay($event)"
+              class="field min-h-[44px] mouse:min-h-[40px] w-full px-md"
+            />
+          </label>
         }
 
         <!-- What the artwork shows. Outlined with a tick, so they never compete with Export. -->
@@ -192,7 +145,7 @@
                 [attr.aria-checked]="on"
                 [attr.data-metric]="s.metric"
                 (click)="store.toggle(s.metric)"
-                class="min-h-[44px] mouse:min-h-[36px] px-md max-[429px]:px-sm rounded border inline-flex items-center justify-center gap-xs font-label text-label-sm transition-colors duration-state-change ease-state-change focus-ring"
+                class="min-h-[44px] mouse:min-h-[36px] px-md max-[429px]:px-sm rounded border inline-flex items-center justify-center gap-xs font-label text-label-sm press focus-ring"
                 [class]="
                   on
                     ? 'border-light-on-surface/60 dark:border-dark-on-surface/60 text-light-on-surface dark:text-dark-on-surface'
@@ -213,12 +166,12 @@
     }
 
     @case ('template') {
-      <!-- Phones and tablets: a strip to swipe. From 1024 px: the nine at once. -->
+      <!-- Phones and tablets: a strip to swipe. From 1024 px: a grid, and the panel scrolls. -->
       <div
         #strip
         role="group"
         [attr.aria-label]="t.template"
-        class="template-strip relative min-h-[196px] max-lg:[@media(max-height:600px)]:min-h-0 -mx-[var(--edge)] px-[var(--edge)] py-xs flex items-start gap-md overflow-x-auto lg:min-h-0 lg:h-full lg:mx-0 lg:px-0 lg:py-0 lg:grid lg:grid-cols-3 lg:grid-rows-[repeat(3,minmax(88px,1fr))] lg:items-stretch lg:overflow-visible"
+        class="template-strip relative min-h-[208px] max-lg:[@media(max-height:600px)]:min-h-0 -mx-[var(--edge)] px-[var(--edge)] py-xs flex items-start gap-md overflow-x-auto lg:min-h-0 lg:mx-0 lg:px-xs lg:py-xs lg:grid lg:grid-cols-3 lg:auto-rows-[136px] lg:items-stretch lg:overflow-visible"
       >
         @for (tpl of templates; track tpl.id) {
           @let active = store.template() === tpl.id;
@@ -227,7 +180,7 @@
             [attr.data-template]="tpl.id"
             [attr.aria-pressed]="active"
             (click)="store.template.set(tpl.id)"
-            class="group shrink-0 w-[136px] lg:w-auto lg:min-h-0 flex flex-col gap-sm lg:gap-xs text-left rounded focus-visible:outline-none"
+            class="group press shrink-0 w-[136px] lg:w-auto lg:min-h-0 flex flex-col gap-sm lg:gap-xs text-left rounded focus-visible:outline-none"
           >
             <span
               class="block w-full h-[136px] max-lg:[@media(max-height:600px)]:h-[100px] lg:h-auto lg:flex-1 lg:min-h-0 rounded overflow-hidden ring-offset-2 ring-offset-light-surface dark:ring-offset-dark-surface group-focus-visible:ring-2 group-focus-visible:ring-light-text-secondary dark:group-focus-visible:ring-dark-text-secondary"
@@ -256,7 +209,7 @@
 
     @case ('style') {
       <div
-        class="min-h-[196px] max-lg:[@media(max-height:600px)]:min-h-0 lg:min-h-0 flex flex-col justify-center pb-sm"
+        class="min-h-[208px] max-lg:[@media(max-height:600px)]:min-h-0 lg:min-h-0 flex flex-col justify-center pb-sm"
         [class]="store.colorChoice() === 'custom' ? 'gap-lg' : 'gap-xl'"
       >
         <div class="flex flex-col gap-sm">
@@ -265,6 +218,7 @@
             class="flex items-center justify-between gap-sm"
             role="radiogroup"
             aria-labelledby="artwork-color-label"
+            (keydown)="onColorKey($event)"
           >
             @for (preset of presets; track preset.id) {
               @let active = store.colorChoice() === preset.id;
@@ -272,10 +226,11 @@
                 type="button"
                 role="radio"
                 [attr.aria-checked]="active"
+                [tabIndex]="active ? 0 : -1"
                 [attr.aria-label]="t[preset.id]"
                 [title]="t[preset.id]"
                 (click)="store.colorChoice.set(preset.id)"
-                class="w-11 h-11 rounded-full flex items-center justify-center focus-ring"
+                class="press w-11 h-11 rounded-full flex items-center justify-center focus-ring"
                 [class]="active ? 'ring-2 ring-light-primary dark:ring-dark-primary' : ''"
               >
                 <span
@@ -289,11 +244,12 @@
               type="button"
               role="radio"
               [attr.aria-checked]="custom"
+              [tabIndex]="custom ? 0 : -1"
               [attr.aria-controls]="custom ? 'custom-picker-panel' : null"
               [attr.aria-label]="t.customColor"
               [title]="t.customColor"
               (click)="pickCustom()"
-              class="w-11 h-11 rounded-full flex items-center justify-center focus-ring"
+              class="press w-11 h-11 rounded-full flex items-center justify-center focus-ring"
               [class]="custom ? 'ring-2 ring-light-primary dark:ring-dark-primary' : ''"
             >
               <span
