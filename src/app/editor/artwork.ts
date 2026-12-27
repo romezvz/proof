@@ -421,7 +421,7 @@ const present = <T>(items: (T | null | undefined | false | '')[]): T[] =>
 
 const km = (m: ArtModel) => m.distance && `${m.distance} KM`;
 /** 5:10 → 5’10”. */
-const paceMarks = (p: string) => p.replace(':', '’') + '”';
+export const paceMarks = (p: string) => p.replace(':', '’') + '”';
 /** Pace in every artwork as running marks, 5’10” (Jose, 2026-12-09). */
 const pace = (m: ArtModel) => m.pace && paceMarks(m.pace);
 const metres = (v: string | null) => v && `${v} M`;

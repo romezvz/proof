@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://proof.romezvz.com"><img src="public/og-image.png" alt="proof. — a 10 km run turned into a typographic design. Every effort deserves proof." width="100%"></a>
+  <a href="https://proof.romezvz.com"><img src="docs/cover.png" alt="proof. — a 10 km run turned into a typographic design. Every effort deserves proof." width="100%"></a>
 </p>
 
 <p align="center">
@@ -28,7 +28,7 @@ PROOF turns the numbers of a run (distance, time, pace, elevation) into a typogr
 - **Export:** a transparent PNG named `proof-YYYY-MM-DD-HHMMSS.png`, downloaded the same way on every device, phones included.
 - **One screen:** the artwork, three tabs (Data, Template, Style) and Export, always in view.
 - **Preview:** drawn by the same code as the export, on a dark or light card, whichever contrasts with the artwork.
-- **Light and dark themes** (light by default), and English, Spanish and Catalan.
+- **Light and dark themes** (light by default), and Spanish (the default), English and Catalan.
 - **PWA:** installable (from the footer on phones and tablets, with the steps on iPhone), and works offline after the first visit. The installed app opens with a two-second animation of its own; a tap skips it.
 
 ## Privacy
@@ -42,7 +42,7 @@ Everything happens in your browser. There is no account, no server-side code, no
 - **Typography by ink, not by box.** Text is placed by its ink bounds and cap height, scaled down as a block when it does not fit, and rows close up when a metric is missing. Artwork numbers always use a decimal point; pace is written `5’10”`.
 - **Honest transparency.** Below 100 % opacity the artwork is drawn opaque on its own layer and the opacity is applied once, so overlapping letters do not stack alpha.
 - **Export waits for the fonts** before drawing, so the PNG never falls back to a system font.
-- **Two pages, no router, no zone.js.** The landing lives at `/`, in its own lazy chunk, and the editor at `/create`, where the installed app always starts; `main.ts` picks one by path, and [`_redirects`](public/_redirects) serves the same shell for both. The landing draws the real templates with the same engine. Angular standalone components and signals. The stored language is applied before the first paint, so English never flashes.
+- **Two pages, no router, no zone.js.** The landing lives at `/`, in its own lazy chunk, and the editor at `/create`, where the installed app always starts; `main.ts` picks one by path, and [`_redirects`](public/_redirects) serves the same shell for both. The landing draws the real templates with the same engine. Angular standalone components and signals. The stored language is applied before the first paint, so the default never flashes.
 
 ## Stack
 
@@ -99,7 +99,7 @@ e2e/                      # end-to-end suite (Puppeteer + installed Chrome)
 ## Quality
 
 - **CI:** every push and pull request runs the Prettier check, the strict type check, the unit tests and a production build ([workflow](.github/workflows/ci.yml)).
-- **End-to-end:** 80 checks in a real Chrome, including a real PNG export, validation, the tabs and templates, persistence, privacy, the landing, the install action, the opening of the installed app, the 404 page, layouts from 320 to 1920 px, accessible names and focus, and a clean console and network. See [`e2e/`](e2e/).
+- **End-to-end:** 81 checks in a real Chrome, including a real PNG export, validation, the tabs and templates, persistence, privacy, the landing, the install action, the opening of the installed app, the 404 page, layouts from 320 to 1920 px, accessible names and focus, and a clean console and network. See [`e2e/`](e2e/).
 - **Security:** a strict Content Security Policy limited to the app's own origin, HSTS, COOP and the usual hardening headers in [`public/_headers`](public/_headers). No runtime dependencies beyond Angular.
 - **Dependencies:** Dependabot opens grouped monthly updates.
 

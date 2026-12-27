@@ -2,7 +2,7 @@ import { Component, ElementRef, computed, effect, inject, signal, viewChild } fr
 import { LanguageService } from '../core/language.service';
 import { WEEKDAYS } from '../core/i18n';
 import { CUSTOM_DAY, CUSTOM_DAY_MAX, EditorStore, Metric, PRESETS } from '../editor/editor.store';
-import { TEMPLATES } from '../editor/artwork';
+import { TEMPLATES, paceMarks } from '../editor/artwork';
 import { ColorPicker } from './color-picker';
 import { TemplateThumb } from './template-thumb';
 
@@ -24,6 +24,11 @@ export class EditorControls {
   protected readonly presets = PRESETS;
   protected readonly templates = TEMPLATES;
   protected readonly tabs = TABS;
+  /** Written as in the artwork: 5’30”. */
+  protected readonly pace = computed(() => {
+    const pace = this.store.pace();
+    return pace ? paceMarks(pace) : '—';
+  });
   protected readonly tab = signal<Tab>('data');
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

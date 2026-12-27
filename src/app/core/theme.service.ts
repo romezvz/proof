@@ -18,17 +18,36 @@ export class ThemeService {
 
   readonly dark = signal(this.root.classList.contains('dark'));
 
+  constructor() {
+    // The landing and the editor are separate pages: Back may restore one frozen, before a change made in the other.
+    this.document.defaultView?.addEventListener('pageshow', (event) => {
+      if (event.persisted) this.apply(this.savedDark());
+    });
+  }
+
   toggle(): void {
     const dark = !this.dark();
-    this.dark.set(dark);
-    this.root.classList.toggle('dark', dark);
-    this.document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', dark ? THEME_COLOR.dark : THEME_COLOR.light);
+    this.apply(dark);
     try {
       localStorage.setItem(STORAGE_KEY, dark ? 'dark' : 'light');
     } catch {
       // Storage unavailable (private mode): the choice lasts for this page view only.
     }
+  }
+
+  private savedDark(): boolean {
+    try {
+      return localStorage.getItem(STORAGE_KEY) === 'dark';
+    } catch {
+      return this.dark();
+    }
+  }
+
+  private apply(dark: boolean): void {
+    this.dark.set(dark);
+    this.root.classList.toggle('dark', dark);
+    this.document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', dark ? THEME_COLOR.dark : THEME_COLOR.light);
   }
 }

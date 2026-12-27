@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="utf-8" />
     <script>
       if (location.protocol === 'http:' && !/^(localhost|[\d.]+|\[[\da-f:]+\]|.+\.local)$/i.test(location.hostname)) location.replace('https:' + location.href.slice(5));
     </script>
-    <title>Page not found — PROOF</title>
+    <title>Página no encontrada — PROOF</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#FFFFFF" />
@@ -96,15 +96,15 @@
     </header>
     <main>
       <div class="code" aria-hidden="true">404</div>
-      <h1 id="title">Page not found</h1>
-      <p id="text">This address doesn’t exist. Your editor is one tap away.</p>
-      <a class="button" id="back" href="/create">Back to the editor</a>
+      <h1 id="title">Página no encontrada</h1>
+      <p id="text">Esta dirección no existe. El editor está a un toque.</p>
+      <a class="button" id="back" href="/create">Volver al editor</a>
     </main>
     <script>
       // Same saved preferences as the app (localStorage): theme and language.
       (function () {
         var copy = {
-          es: ['Página no encontrada', 'Esta dirección no existe. El editor está a un toque.', 'Volver al editor', 'Página no encontrada — PROOF'],
+          en: ['Page not found', 'This address doesn’t exist. Your editor is one tap away.', 'Back to the editor', 'Page not found — PROOF'],
           ca: ['Pàgina no trobada', 'Aquesta adreça no existeix. L’editor és a un toc.', 'Torna a l’editor', 'Pàgina no trobada — PROOF'],
         };
         try {
@@ -122,7 +122,7 @@
             document.title = t[3];
           }
         } catch (e) {
-          // Storage unavailable: English and light theme.
+          // Storage unavailable: Spanish and light theme.
         }
       })();
     </script>

@@ -6,7 +6,7 @@ import { DICTIONARIES, Lang } from './i18n';
 const STORAGE_KEY = 'proof-lang';
 
 /**
- * Interface language. English by default; an explicit choice is saved and restored on later
+ * Interface language. Spanish by default (Jose, 2026-12-27); an explicit choice is saved and restored on later
  * visits. Changing it never reloads the page, so the editor keeps its data.
  */
 @Injectable({ providedIn: 'root' })
@@ -18,6 +18,10 @@ export class LanguageService {
 
   constructor() {
     effect(() => this.document.documentElement.setAttribute('lang', this.lang()));
+    // The landing and the editor are separate pages: Back may restore one frozen, before a change made in the other.
+    this.document.defaultView?.addEventListener('pageshow', (event) => {
+      if (event.persisted) this.lang.set(this.saved());
+    });
   }
 
   set(lang: Lang): void {
@@ -36,6 +40,6 @@ export class LanguageService {
     } catch {
       // Storage unavailable: default applies.
     }
-    return 'en';
+    return 'es';
   }
 }

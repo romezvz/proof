@@ -26,8 +26,18 @@ function defaultChrome() {
     headless: true,
     args: process.env.CHROME_ARGS ? process.env.CHROME_ARGS.split('|') : [],
   });
+  /** The checks read the English copy; the app itself starts in Spanish (checked on its own, with nothing saved). */
+  const inEnglish = (p) =>
+    p.evaluateOnNewDocument(() => {
+      try {
+        if (!localStorage.getItem('proof-lang')) localStorage.setItem('proof-lang', 'en');
+      } catch {
+        // about:blank has no storage.
+      }
+    });
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
+  await inEnglish(page);
   const errors = [];
   const foreign = [];
   page.on('console', (m) => m.type() === 'error' && !/status of 404/.test(m.text()) && errors.push(m.text()));
@@ -75,10 +85,10 @@ function defaultChrome() {
   check('artwork description for screen readers', (await described()).startsWith('Artwork:'));
 
   // 2. Inputs and validation
-  check('default pace 5:30 /km', (await pace()) === '5:30 /km', await pace());
+  check('default pace 5’30” /km, as in the artwork', (await pace()) === '5’30” /km', await pace());
   await setInput('input[inputmode="decimal"]', '21.1');
   await setInput('input[inputmode="numeric"]', '1:45:30');
-  check('pace recalculates (21.1 km in 1:45:30 → 5:00)', (await pace()) === '5:00 /km', await pace());
+  check('pace recalculates (21.1 km in 1:45:30 → 5’00”)', (await pace()) === '5’00” /km', await pace());
   const ink1 = await canvasInk();
   check('artwork redraws on edit', ink1.h !== ink0.h);
   await setInput('input[inputmode="numeric"]', '99:99:99x');
@@ -408,6 +418,7 @@ function defaultChrome() {
     p.on('pageerror', (e) => errors.push(e.message));
     if (as) await p.setUserAgent({ userAgent: as });
     await p.setViewport({ width: 390, height: 664, isMobile: true, hasTouch: true });
+    await inEnglish(p);
     await p.evaluateOnNewDocument(setup);
     await p.goto(BASE + '/create', { waitUntil: 'networkidle0' });
     await sleep(300);
@@ -463,16 +474,31 @@ function defaultChrome() {
   await opened.close();
   await page.bringToFront();
 
+  // Back may restore the landing from the back/forward cache (no load event): it must not show old preferences.
+  const returning = await (await browser.createBrowserContext()).newPage();
+  returning.on('pageerror', (e) => errors.push(e.message));
+  await returning.goto(BASE + '/', { waitUntil: 'networkidle0' });
+  await Promise.all([returning.waitForNavigation({ waitUntil: 'networkidle0' }), returning.click('main a[href="/create"]')]);
+  await returning.evaluate(() => {
+    localStorage.setItem('proof-lang', 'ca');
+    localStorage.setItem('proof-theme', 'dark');
+    setTimeout(() => history.back());
+  });
+  await sleep(2500);
+  check('Back returns to the landing, up to date with the app', await returning.evaluate(() => location.pathname === '/' && document.documentElement.lang === 'ca' && document.documentElement.classList.contains('dark')));
+  await returning.close();
+  await page.bringToFront();
+
   const fresh = await (await browser.createBrowserContext()).newPage();
   await fresh.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
-  await fresh.setExtraHTTPHeaders({ 'Accept-Language': 'es-ES,es;q=0.9' });
-  await fresh.evaluateOnNewDocument(() => Object.defineProperty(navigator, 'language', { value: 'es-ES' }));
+  await fresh.setExtraHTTPHeaders({ 'Accept-Language': 'en-US,en;q=0.9' });
+  await fresh.evaluateOnNewDocument(() => Object.defineProperty(navigator, 'language', { value: 'en-US' }));
   const themes = [];
   for (const u of ['/', '/create']) {
     await fresh.goto(BASE + u, { waitUntil: 'networkidle0' });
-    themes.push(await fresh.$eval('html', (h) => h.classList.contains('dark') || h.lang !== 'en'));
+    themes.push(await fresh.$eval('html', (h) => h.classList.contains('dark') || h.lang !== 'es' || (location.pathname === '/' && localStorage.length > 0)));
   }
-  check('light and in English by default, whatever the system uses', themes.every((dark) => dark === false), themes.join(' '));
+  check('light and in Spanish by default, whatever the system uses, and the landing stores nothing', themes.every((dark) => dark === false), themes.join(' '));
   await fresh.close();
   await page.bringToFront();
 
