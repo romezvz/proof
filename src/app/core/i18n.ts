@@ -10,8 +10,8 @@ import type { TemplateId } from '../editor/artwork';
 export type Lang = 'en' | 'es' | 'ca';
 
 export const LANGS: { lang: Lang; label: string }[] = [
-  { lang: 'en', label: 'English' },
   { lang: 'es', label: 'Español' },
+  { lang: 'en', label: 'English' },
   { lang: 'ca', label: 'Català' },
 ];
 

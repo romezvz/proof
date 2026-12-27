@@ -244,7 +244,7 @@ function defaultChrome() {
   // 8. Language and theme, persisted
   await page.click('app-site-header button[aria-haspopup]');
   await sleep(200);
-  check('language menu opens', (await page.$$('dialog[open] [role="menuitemradio"]')).length === 3);
+  check('language menu opens: Spanish, English, Catalan', /Español.*English.*Català/s.test(await page.$eval('dialog[open]', (d) => d.textContent)) && (await page.$$('dialog[open] [role="menuitemradio"]')).length === 3);
   await page.evaluate(() => [...document.querySelectorAll('[role="menuitemradio"]')].find((b) => /Español/.test(b.textContent)).click());
   await sleep(300);
   check('Spanish applies at once', (await page.$eval('html', (h) => h.lang)) === 'es' && (await text('app-export-bar > button')).includes('Exportar'));
