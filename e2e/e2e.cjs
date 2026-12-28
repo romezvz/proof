@@ -153,6 +153,28 @@ function defaultChrome() {
     await sleep(200);
     check('custom day reaches the artwork', (await described()).toUpperCase().includes('RACE DAY'));
   }
+  // A short text fills its line in every template where the day is a headline.
+  await setInput('#editor-panel input[maxlength]', 'Rove');
+  const narrow = [];
+  for (const id of ['01-swiss-wide', 'o1-day-block', 'headline-pace']) {
+    await tab('template');
+    await page.click(`[data-template="${id}"]`);
+    await sleep(200);
+    const share = await page.$eval('main canvas', (c) => {
+      const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+      const rows = [];
+      for (let y = 0; y < c.height; y++) {
+        let [from, to] = [c.width, -1];
+        for (let x = 0; x < c.width; x++) if (data[(y * c.width + x) * 4 + 3] > 128) { from = Math.min(from, x); to = x; }
+        if (to >= 0) rows.push([from, to]);
+      }
+      const span = (list) => Math.max(...list.map((r) => r[1])) - Math.min(...list.map((r) => r[0]));
+      return span(rows.slice(0, Math.round(rows.length * 0.15))) / span(rows);
+    });
+    if (!(share > 0.97)) narrow.push(id + ' ' + share.toFixed(2));
+  }
+  await tab('data');
+  check('a short own text fills its line', narrow.length === 0, narrow.join(', '));
   check('no elevation among the data', !/elev/i.test(await text('#editor-panel')) && (await page.$$('#editor-panel input')).length === 4);
   check('own text goes in its own field, under the day', await page.evaluate(() => document.querySelector('#editor-panel input[maxlength]').getBoundingClientRect().top >= document.querySelector('#editor-panel select').getBoundingClientRect().bottom));
   await page.select('#editor-panel select', '3');

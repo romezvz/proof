@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://proof.romezvz.com"><img src="docs/cover.png" alt="proof. — a 10 km run turned into a typographic design. Every effort deserves proof." width="100%"></a>
+  <a href="https://proof.romezvz.com"><img src="docs/cover.png" alt="proof. — runs turned into typographic designs: a stamp, a headline, an echo. Every effort deserves proof." width="100%"></a>
 </p>
 
 <p align="center">
@@ -99,7 +99,7 @@ e2e/                      # end-to-end suite (Puppeteer + installed Chrome)
 ## Quality
 
 - **CI:** every push and pull request runs the Prettier check, the strict type check, the unit tests and a production build ([workflow](.github/workflows/ci.yml)).
-- **End-to-end:** 97 checks in a real Chrome, including a real PNG export, validation, the tabs and templates, persistence, privacy, the landing, the install action, the opening of the installed app, the 404 page, layouts from 320 to 1920 px, accessible names and focus, and a clean console and network. See [`e2e/`](e2e/).
+- **End-to-end:** 98 checks in a real Chrome, including a real PNG export, validation, the tabs and templates, persistence, privacy, the landing, the install action, the opening of the installed app, the 404 page, layouts from 320 to 1920 px, accessible names and focus, and a clean console and network. See [`e2e/`](e2e/).
 - **Security:** a strict Content Security Policy limited to the app's own origin, HSTS, COOP and the usual hardening headers in [`public/_headers`](public/_headers). No runtime dependencies beyond Angular.
 - **Dependencies:** Dependabot opens grouped monthly updates.
 

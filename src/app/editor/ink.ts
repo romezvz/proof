@@ -18,8 +18,9 @@ export const T8: Face = { family: 'Anybody Text', weight: 800 };
 export interface Fit {
   /** Reference sample: a text deeper than it (a decimal comma) pushes the rows below down. */
   ref?: [string, number];
-  /** Grow up to this width (banners), at most 1.3 ×. */
+  /** Grow up to this width (banners), at most 1.3 × or to the cap height in `tall`. */
   fill?: number;
+  tall?: number;
   /** Never wider than this. */
   max?: number;
   /** Extra space between characters, as a fraction of the cap height (negative: tighter). */
@@ -65,6 +66,9 @@ export function measure(ctx: Ctx, text: string, track = 0): Glyphs {
     descent: m.actualBoundingBoxDescent,
   };
 }
+
+/** The day fills its line even when it is short (ROVE); from two letters up (Jose, 2026-12-28). */
+export const DAY_TALL = 480;
 
 export class Ink {
   constructor(
@@ -135,7 +139,7 @@ export function word(ctx: Ctx, text: string, face: Face, cap: number, fit: Fit =
   const sample = fit.ref && measure(ctx, fit.ref[0]);
   const extra = Math.max(0, glyphs.descent - (sample ? sample.descent : cap * 0.02));
   const depth = extra > cap * 0.03 ? extra : 0;
-  let k = fit.fill ? Math.min(fit.fill / natural, 1.3) : 1;
+  let k = fit.fill ? Math.min(fit.fill / natural, fit.tall ? fit.tall / cap : 1.3) : 1;
   if (fit.max && natural * k > fit.max) k = fit.max / natural;
   return new Ink(glyphs, font, k, cap, depth);
 }

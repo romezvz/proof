@@ -13,7 +13,7 @@
  */
 
 import { STYLE_COMPOSITIONS, StyleId } from './artwork-styles';
-import { Ctx, Face, Ink, T8, W7, W9, rule, squeeze, word } from './ink';
+import { Ctx, DAY_TALL, Face, Ink, T8, W7, W9, rule, squeeze, word } from './ink';
 
 export type TemplateId =
   StyleId | 'o1-day-block' | 'o3-distance-block' | '04-horizontal-timing-bar' | '01-swiss-wide';
@@ -260,7 +260,7 @@ const COMPOSITIONS: Record<TemplateId, (ctx: Ctx, m: ArtModel) => void> = {
     // RUN or rules (Jose, 2026-12-27).
     const L = 71;
     const R = 1009;
-    const day = m.day ? word(c, m.day, W9, 84, { ref: ['WEDNESDAY', 668], max: R - L }) : null;
+    const day = m.day ? word(c, m.day, W9, 84, { fill: R - L, max: R - L, tall: DAY_TALL }) : null;
     // The unit as large as the figure (Jose, 2026-12-27).
     const dist = m.distance ? word(c, km(m)!, W9, 222, { max: R - L }) : null;
     // Time at the left edge, pace at the right one, no divider (Jose, 2026-12-27).
@@ -330,11 +330,11 @@ const COMPOSITIONS: Record<TemplateId, (ctx: Ctx, m: ArtModel) => void> = {
   // Originals: Jose's own designs, measured on his references (×2.218 to the 956 px width).
 
   'o1-day-block': (c, m) => {
-    // One title: the day fills the whole width whatever its length (grows at most 1.3×).
+    // One title: the day fills the whole width whatever its length.
     // Below, distance, total time and pace (Jose, 2026-12-27) on one size: the first at the left
     // edge, the last at the right one, the time with the same space on both sides (at least
     // 40 px). Each keeps its place when another is hidden.
-    const day = m.day ? word(c, m.day, W9, 108.7, { fill: 956, max: 956 }) : null;
+    const day = m.day ? word(c, m.day, W9, 108.7, { fill: 956, max: 956, tall: DAY_TALL }) : null;
     const cell = (text: string | null) => (text ? word(c, text, T8, 38) : null);
     const raw = [cell(km(m)), cell(m.time), cell(pace(m))];
     const wide = raw.reduce((sum, i) => sum + (i?.w ?? 0), 0);

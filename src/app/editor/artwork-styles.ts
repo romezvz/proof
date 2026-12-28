@@ -1,5 +1,5 @@
 import { type ArtModel } from './artwork';
-import { Ctx, Face, Fit, W9, rule, squeeze, word } from './ink';
+import { Ctx, DAY_TALL, Face, Fit, W9, rule, squeeze, word } from './ink';
 
 /*
  * Templates of the 2026-12-27 round, chosen by Jose. Drawn in square coordinates (1080), 956 px
@@ -174,7 +174,11 @@ export type StyleId =
 
 export const STYLE_COMPOSITIONS: Record<StyleId, (c: Ctx, m: ArtModel) => void> = {
   'headline-pace': (c, m) =>
-    stack([...headlines(c, [m.day, km(m), pacePerKm(m)]), line(c, m.time, W9, 48, 34)]),
+    stack([
+      line(c, m.day, W9, 190, 24, 'left', { fill: W, max: W, tall: DAY_TALL }),
+      ...headlines(c, [km(m), pacePerKm(m)]),
+      line(c, m.time, W9, 48, 34),
+    ]),
 
   'total-block': (c, m) => stack(headlines(c, [km(m), pacePerKm(m), m.time])),
 
