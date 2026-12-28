@@ -1,9 +1,7 @@
 import type { TemplateId } from '../editor/artwork';
 
 /**
- * Interface and artwork copy in EN (default), ES and CA. Base: the I18N object of the Stitch
- * exports (stitch_proof and REFINAMIENTO_PROOF/stitch_final), with the fixes listed in
- * 00_CONTEXT/CONTEXT.md.
+ * Interface and artwork copy in Spanish (default), English and Catalan.
  * ES and CA reviewed 2026-12-10: template names in sentence case, as Spanish and Catalan write titles.
  */
 

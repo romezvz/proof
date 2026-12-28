@@ -1,8 +1,8 @@
 /**
  * Artwork composition, shared by the live preview, the thumbnails, the landing and the PNG export.
  *
- * The base compositions are rebuilt from the reference PNGs in REFINAMIENTO_PROOF/plantillas:
- * every position, cap height, rule and gap below was measured on them, in the pixels of each
+ * The base compositions are rebuilt from the original reference designs: every position,
+ * cap height, rule and gap below was measured on them, in the pixels of each
  * reference (square 1080 × 1080, horizontal strip 1016 × 326). Strips are drawn centred inside
  * the square. Drawing scales the square to the
  * target canvas (preview size or the 1080 × 1080 export), so preview and export always match.
@@ -27,7 +27,7 @@ export interface TemplateInfo {
   without?: readonly ArtData[];
 }
 
-/** Catalogue in picker order (Jose, 2026-12-27). Retired templates: 00_CONTEXT/CONTEXT.md. */
+/** Catalogue in picker order (Jose, 2026-12-27). */
 export const TEMPLATES: TemplateInfo[] = [
   { id: 'headline-pace' },
   { id: '01-swiss-wide' },
