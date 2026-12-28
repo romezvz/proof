@@ -205,7 +205,8 @@ export const STYLE_COMPOSITIONS: Record<StyleId, (c: Ctx, m: ArtModel) => void> 
     const track = 374;
     const round = 2 * Math.PI * track;
     c.font = `900 ${size}px "Anybody Wide"`;
-    const natural = c.measureText(once).width;
+    // Letter by letter, as they are drawn: measured together, kerning would leave the ring short.
+    const natural = [...once].reduce((sum, ch) => sum + c.measureText(ch).width, 0);
     const times = Math.max(1, Math.floor((round * 0.97) / natural));
     const text = once.repeat(times);
     const k = Math.min(1, (round * 0.94) / (natural * times));

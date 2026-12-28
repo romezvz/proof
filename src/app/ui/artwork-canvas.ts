@@ -35,8 +35,6 @@ export class ArtworkCanvas {
   readonly model = input<ArtModel>();
   readonly color = input<string>();
   readonly fit = input(false);
-  /** Part of the square that is seen (the landing's stage), in fractions: the ink is centred in it and only shrinks when it does not fit. */
-  readonly frame = input<{ x: number; y: number; w: number; h: number }>();
 
   private readonly store = inject(EditorStore);
   private readonly i18n = inject(LanguageService);
@@ -51,7 +49,7 @@ export class ArtworkCanvas {
   private readonly template = computed(() => this.art().template);
   private readonly ink = computed(() => {
     this.fontsReady();
-    return this.fit() || this.frame() ? inkBox(this.art()) : null;
+    return this.fit() ? inkBox(this.art()) : null;
   });
   protected readonly label = computed(() =>
     this.i18n.t().artworkAlt.replace('{text}', describeArtwork(this.art())),
@@ -93,15 +91,6 @@ export class ArtworkCanvas {
       const ink = this.ink();
       if (!ink) {
         drawArtwork(ctx, pw, art, color, opacity);
-        return;
-      }
-      const frame = this.frame();
-      if (frame) {
-        const size = pw * Math.min(1, frame.w / ink.w, frame.h / ink.h);
-        drawArtwork(ctx, size, art, color, opacity, {
-          x: pw * (frame.x + frame.w / 2) - (ink.x + ink.w / 2) * size,
-          y: pw * (frame.y + frame.h / 2) - (ink.y + ink.h / 2) * size,
-        });
         return;
       }
       // The square is never wider than the host, so a lone small figure keeps its proportion.

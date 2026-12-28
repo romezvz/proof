@@ -10,20 +10,21 @@ import {
   PRESETS,
 } from '../editor/editor.store';
 import { maskTime } from '../editor/activity';
-import { ArtData, TEMPLATES, paceMarks } from '../editor/artwork';
+import { ArtData, TEMPLATES } from '../editor/artwork';
 import { ColorPicker } from './color-picker';
+import { DataSwitch } from './data-switch';
 import { TemplateThumb } from './template-thumb';
 
 const TABS = ['data', 'template', 'style'] as const;
 type Tab = (typeof TABS)[number];
 
-type Field = 'distance' | 'time';
+type Field = 'distance' | 'time' | 'pace';
 
 /** The editor's controls, one group at a time: Data, Template and Style (tabs like the ones in AXIS). */
 @Component({
   selector: 'app-editor-controls',
-  host: { class: 'min-h-0 flex flex-col gap-lg split:flex-1' },
-  imports: [ColorPicker, TemplateThumb],
+  host: { class: 'min-h-0 flex flex-col gap-lg lg:gap-xl split:flex-1' },
+  imports: [ColorPicker, DataSwitch, TemplateThumb],
   templateUrl: './editor-controls.html',
 })
 export class EditorControls {
@@ -32,35 +33,25 @@ export class EditorControls {
   protected readonly presets = PRESETS;
   protected readonly templates = TEMPLATES;
   protected readonly tabs = TABS;
-  /** Written as in the artwork: 5’30”. */
-  protected readonly pace = computed(() => {
-    const pace = this.store.pace();
-    return pace ? paceMarks(pace) : '—';
-  });
   protected readonly tab = signal<Tab>('data');
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly strip = viewChild<ElementRef<HTMLElement>>('strip');
+  private readonly grid = viewChild<ElementRef<HTMLElement>>('grid');
 
   /** Fields left with a wrong value: the error stays until it is fixed. */
   protected readonly touched = signal<Partial<Record<Field, boolean>>>({});
 
   protected readonly weekdays = computed(() => WEEKDAYS[this.i18n.lang()]);
 
-  /** Data that can be hidden, among what the template shows. */
-  protected readonly switches = computed(() => {
-    const t = this.i18n.t();
-    const list: { metric: Metric; label: string }[] = [
-      { metric: 'distance', label: t.distance },
-      { metric: 'time', label: t.time },
-      { metric: 'pace', label: t.pace },
-    ];
-    const without = this.store.without();
-    const shown = list.filter((s) => !without.includes(s.metric as ArtData));
-    return without.includes('day')
-      ? shown
-      : [{ metric: 'weekday' as Metric, label: t.day }, ...shown];
-  });
+  /** Whether the template has a place for it. */
+  protected uses(metric: Metric): boolean {
+    return !this.store.without().includes((metric === 'weekday' ? 'day' : metric) as ArtData);
+  }
+
+  /** Whether the artwork shows it: switched on, and part of the template. */
+  protected shows(metric: Metric): boolean {
+    return this.uses(metric) && this.store.visible()[metric];
+  }
 
   /** Black or white, whichever reads better on the custom swatch. */
   protected readonly contrast = computed(() => {
@@ -70,17 +61,13 @@ export class EditorControls {
   });
 
   constructor() {
-    // The strip opens on the current template, which may be past the edge of a phone.
+    // On low screens the panel scrolls: it opens on the current template.
     effect(() => {
-      const strip = this.strip()?.nativeElement;
-      const current = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
-      if (strip && current) {
-        strip.scrollLeft = current.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2;
-        // From 1024 px the templates are a grid and the panel scrolls.
-        const panel = strip.parentElement!;
-        if (strip.scrollWidth <= strip.clientWidth)
-          panel.scrollTop = current.offsetTop - (panel.clientHeight - current.offsetHeight) / 2;
-      }
+      const grid = this.grid()?.nativeElement;
+      const current = grid?.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (!grid || !current) return;
+      const panel = grid.parentElement!;
+      panel.scrollTop = current.offsetTop - (panel.clientHeight - current.offsetHeight) / 2;
     });
   }
 
@@ -114,32 +101,30 @@ export class EditorControls {
 
   protected input(field: Field, event: Event): void {
     const value = (event.target as HTMLInputElement).value;
-    const target = {
-      distance: this.store.distanceText,
-      time: this.store.timeText,
-    }[field];
-    target.set(value);
+    if (field === 'distance') this.store.distanceText.set(value);
+    else if (field === 'time') this.store.setTime(value);
+    else this.store.setPace(value);
     if (!this.store.errors()[field]) this.touched.update((t) => ({ ...t, [field]: false }));
   }
 
-  /** Set once a colon is typed by hand (120:00): the field stays as written until emptied. */
-  private ownColons = false;
+  /** Fields where a colon was typed by hand (120:00): they stay as written until emptied. */
+  private readonly ownColons: Partial<Record<Field, boolean>> = {};
 
-  /** Time: digits get their colons as they are typed, wherever the cursor is. */
-  protected inputTime(event: Event): void {
+  /** Time and pace: digits get their colons as they are typed, wherever the cursor is. */
+  protected inputTime(id: 'time' | 'pace', event: Event): void {
     const field = event.target as HTMLInputElement;
     const { data, inputType, isComposing } = event as InputEvent;
     const typed = !!inputType && inputType !== 'insertFromPaste' && !isComposing;
-    if (!field.value) this.ownColons = false;
-    else if (!typed) this.ownColons = field.value.includes(':');
-    else if (data === ':' && !this.ownColons) {
+    if (!field.value) this.ownColons[id] = false;
+    else if (!typed) this.ownColons[id] = field.value.includes(':');
+    else if (data === ':' && !this.ownColons[id]) {
       // The colons added so far go: only the typed ones count.
-      this.ownColons = true;
+      this.ownColons[id] = true;
       const at = field.selectionStart ?? field.value.length;
       const digits = (text: string) => text.replace(/:/g, '');
       field.value = digits(field.value.slice(0, at)) + ':' + digits(field.value.slice(at));
     }
-    if (typed && !this.ownColons && /^[\d:]+$/.test(field.value)) {
+    if (typed && !this.ownColons[id] && /^[\d:]+$/.test(field.value)) {
       const from = field.selectionStart ?? field.value.length;
       const after = field.value.slice(from).replace(/\D/g, '').length;
       field.value = maskTime(field.value);
@@ -149,11 +134,19 @@ export class EditorControls {
       if (after && field.value[at - 1] === ':') at--;
       field.setSelectionRange(at, at);
     }
-    this.input('time', event);
+    this.input(id, event);
   }
 
   protected setWeekday(event: Event): void {
-    this.store.weekday.set(Number((event.target as HTMLSelectElement).value));
+    const day = Number((event.target as HTMLSelectElement).value);
+    this.store.weekday.set(day);
+    // On low screens the field for the own text opens past the edge of the panel.
+    if (day === CUSTOM_DAY)
+      requestAnimationFrame(() =>
+        this.host.nativeElement
+          .querySelector('input[maxlength]')
+          ?.scrollIntoView({ block: 'nearest' }),
+      );
   }
 
   protected readonly customDay = CUSTOM_DAY;

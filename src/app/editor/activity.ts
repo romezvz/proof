@@ -2,7 +2,7 @@ import { Lang } from '../core/i18n';
 
 /** Pure parsing, validation and formatting of the activity values. */
 
-export type FieldError = 'distance' | 'time' | null;
+export type FieldError = 'distance' | 'time' | 'pace' | null;
 
 const MAX_DISTANCE_KM = 999.99;
 
@@ -34,6 +34,11 @@ export function parseTime(text: string): number | null {
   return null;
 }
 
+/** Pace per km as m:ss, also written as in the artwork: 5’30”. Returns seconds. */
+export function parsePace(text: string): number | null {
+  return parseTime(text.replace(/['’]/, ':').replace(/["”]$/, ''));
+}
+
 /**
  * Colons for a time typed as plain digits, filled from the right: 5500 → 55:00, 14530 → 1:45:30.
  * Phone number pads have no colon key.
@@ -53,6 +58,11 @@ export function localizeDistance(text: string, lang: Lang): string {
 /** Seconds per km, rounded to the second. */
 export function paceSeconds(distanceKm: number, totalSeconds: number): number {
   return Math.round(totalSeconds / distanceKm);
+}
+
+/** Total seconds of a distance run at a pace, rounded to the second. */
+export function timeAtPace(distanceKm: number, pace: number): number {
+  return Math.max(1, Math.round(distanceKm * pace));
 }
 
 /** 310 → "5:10"; 3725 → "1:02:05". */
@@ -88,6 +98,10 @@ export function distanceError(text: string): FieldError {
 
 export function timeError(text: string): FieldError {
   return parseTime(text) === null ? 'time' : null;
+}
+
+export function paceError(text: string): FieldError {
+  return parsePace(text) === null ? 'pace' : null;
 }
 
 /** Custom text for the day slot: trimmed, single spaces, upper case; empty leaves the slot empty. */

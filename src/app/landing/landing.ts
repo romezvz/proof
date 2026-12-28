@@ -1,36 +1,56 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { WEEKDAYS } from '../core/i18n';
 import { LanguageService } from '../core/language.service';
 import { ThemeService } from '../core/theme.service';
-import { artDistance, formatDuration, paceSeconds } from '../editor/activity';
-import { ArtModel, TemplateId, describeArtwork, loadArtFonts } from '../editor/artwork';
-import { PRESETS } from '../editor/editor.store';
+import { artDistance, formatDuration, localizeDistance, paceSeconds } from '../editor/activity';
+import { ArtModel, TemplateId, loadArtFonts } from '../editor/artwork';
 import { ArtworkCanvas } from '../ui/artwork-canvas';
 import { Preferences } from '../ui/preferences';
 import { Wordmark } from '../ui/wordmark';
 
-/** Templates that show the whole activity with a similar weight, ordered so that neighbours look different. */
-const SHOWCASE: TemplateId[] = ['headline-pace', 'handwritten', 'echo', 'editorial'];
-
-/** What `.landing-stage` shows of the 1080 px square, with a small margin. */
-const STAGE = { x: 62 / 1080, y: 250 / 1080, w: 956 / 1080, h: 500 / 1080 };
-
-/** The example activity: Sunday Run, 10.00 km in 55:00. */
-const ACTIVITY = { weekday: 0, distance: 10, seconds: 55 * 60 };
-
-const hex = (id: (typeof PRESETS)[number]['id']) => PRESETS.find((p) => p.id === id)!.hex;
+interface Run {
+  template: TemplateId;
+  distance: number;
+  seconds: number;
+  /** Day of the week; without it, the run is a marathon and says so. */
+  weekday?: number;
+}
 
 /**
- * Home page: one activity going through the real templates, and the way into the
- * editor. Language and theme are the editor's own (same services, same saved choice).
+ * Example runs, ordered so that neighbours look different. The first is the one the editor opens
+ * with: same template, data, day and colour.
+ */
+const RUNS: readonly Run[] = [
+  { template: 'headline-pace', distance: 10, seconds: 3300, weekday: new Date().getDay() },
+  { template: 'stamp', distance: 5, seconds: 1575, weekday: 5 },
+  { template: 'echo', distance: 21.1, seconds: 6752, weekday: 6 },
+  { template: 'editorial', distance: 8, seconds: 2720, weekday: 3 },
+  { template: 'handwritten', distance: 7, seconds: 2415, weekday: 2 },
+  { template: 'bib', distance: 42.2, seconds: 13500 },
+];
+
+/** Tiles drawn at each side of the current one: enough for a 3000 px screen while the strip moves. */
+const SIDE = 4;
+/** Rhythm of the sentence, in ms. */
+const TYPE = 48;
+const ERASE = 16;
+const DATUM = 140;
+const HOLD = 2600;
+
+const runAt = (index: number) => ((index % RUNS.length) + RUNS.length) % RUNS.length;
+
+/**
+ * Home page: a sentence says a run and its artwork grows with every datum, in a strip that keeps
+ * the finished ones in sight. Language and theme are the editor's own (same services, same saved
+ * choice).
  */
 @Component({
   selector: 'app-root',
   imports: [ArtworkCanvas, Preferences, Wordmark],
   host: {
     class:
-      'min-h-[100dvh] flex flex-col bg-light-surface dark:bg-dark-surface pt-[env(safe-area-inset-top)] pb-[max(clamp(12px,2.8dvh,24px),env(safe-area-inset-bottom))] px-[max(clamp(16px,20vw_-_48px,24px),env(safe-area-inset-left))] md:px-2xl',
+      'min-h-[100dvh] flex flex-col overflow-x-clip bg-light-surface dark:bg-dark-surface pt-[env(safe-area-inset-top)] pb-[max(clamp(12px,2.8dvh,24px),env(safe-area-inset-bottom))] px-[max(clamp(16px,20vw_-_48px,24px),env(safe-area-inset-left))] md:px-2xl',
   },
   template: `
     @let t = i18n.t();
@@ -45,90 +65,71 @@ const hex = (id: (typeof PRESETS)[number]['id']) => PRESETS.find((p) => p.id ===
     </header>
 
     <main
-      class="flex-1 flex flex-col w-full max-lg:justify-center md:max-w-[720px] md:mx-auto lg:max-w-6xl"
+      class="flex-1 flex flex-col justify-center w-full md:max-w-[720px] md:mx-auto lg:max-w-6xl"
     >
-      <section [attr.aria-label]="l.showcase" class="lg:flex-1 py-sm flex flex-col justify-center">
-        <div
-          class="relative flex flex-col items-center gap-[clamp(14px,16dvh_-_92px,36px)] lg:gap-[clamp(14px,16dvh_-_112px,56px)]"
-        >
-          <div
-            role="img"
-            [attr.aria-label]="description()"
-            class="landing-stage transition-opacity duration-300"
-            [class.opacity-0]="!ready()"
-          >
-            @for (model of models(); track model.template; let i = $index) {
-              @if (ready() && i < drawn()) {
+      <section [attr.aria-label]="l.showcase" class="shrink-0 pt-sm">
+        <p
+          aria-hidden="true"
+          class="landing-sentence mt-0 mb-[clamp(12px,2.6dvh,24px)] font-body text-headline-md lg:text-[24px] lg:leading-8 font-medium text-center whitespace-nowrap tabular-nums text-light-on-surface dark:text-dark-primary"
+          [class.is-still]="!playing()"
+          [textContent]="sentence()"
+        ></p>
+
+        <div class="landing-strip" role="img" [attr.aria-label]="l.showcase" [attr.data-at]="at()">
+          <div class="landing-track" [style.--at]="at()">
+            @for (tile of tiles(); track tile.index) {
+              <div
+                class="landing-tile"
+                [class]="
+                  tile.current
+                    ? 'is-current bg-light-primary dark:bg-dark-primary'
+                    : 'bg-light-surface-secondary dark:bg-dark-surface-secondary'
+                "
+                [style.--index]="tile.index"
+              >
                 <app-artwork-canvas
                   aria-hidden="true"
-                  class="landing-art"
-                  [class.is-active]="i === current()"
-                  [model]="model"
-                  [frame]="stage"
-                  [color]="color()"
+                  class="absolute inset-0"
+                  [model]="tile.model"
+                  [color]="tile.color"
+                  [fit]="true"
                 />
-              }
-            }
-          </div>
-
-          <!-- The whole showcase is the pause button; the bars sit above it. -->
-          <button
-            type="button"
-            [attr.aria-label]="playing() ? l.pause : l.play"
-            (click)="playing.set(!playing())"
-            class="landing-toggle absolute inset-y-0 left-1/2 -translate-x-1/2 rounded focus-ring motion-reduce:hidden"
-            [class.is-paused]="!playing()"
-          >
-            <svg
-              class="landing-hint absolute bottom-2 left-[calc(50%+78px)] w-4 h-4 text-light-text-secondary dark:text-dark-text-secondary"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              @if (playing()) {
-                <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
-              } @else {
-                <path d="M8 5v14l11-7z" />
-              }
-            </svg>
-          </button>
-
-          <div class="relative shrink-0 -my-1.5 flex items-center">
-            @for (model of models(); track model.template; let i = $index) {
-              @let active = i === current();
-              <button
-                type="button"
-                [attr.data-slide]="model.template"
-                [attr.aria-label]="t.templates[model.template]"
-                [attr.aria-current]="active ? 'true' : null"
-                (click)="show(i)"
-                class="h-11 w-8 px-[3px] flex items-center rounded-sm focus-ring"
-              >
-                <span
-                  class="block h-[3px] w-full rounded-full overflow-hidden bg-light-divider dark:bg-dark-divider"
-                >
-                  @if (active) {
-                    <span
-                      class="block h-full w-full origin-left bg-light-primary dark:bg-dark-primary"
-                      [class.landing-progress]="ready() && playing()"
-                      (animationend)="next()"
-                    ></span>
-                  }
-                </span>
-              </button>
+              </div>
             }
           </div>
         </div>
+
+        <!-- The current artwork is the pause button. -->
+        <button
+          type="button"
+          [attr.aria-label]="playing() ? l.pause : l.play"
+          (click)="toggle()"
+          class="landing-toggle rounded-lg focus-ring focus-visible:ring-offset-2 dark:focus-visible:ring-offset-dark-surface motion-reduce:hidden"
+          [class.is-paused]="!playing()"
+        >
+          <svg
+            class="landing-hint absolute bottom-md right-md w-4 h-4 text-light-on-primary dark:text-dark-on-primary"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            @if (playing()) {
+              <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
+            } @else {
+              <path d="M8 5v14l11-7z" />
+            }
+          </svg>
+        </button>
       </section>
 
       <section
         aria-labelledby="landing-headline"
-        class="shrink-0 pt-[clamp(12px,2.8dvh,32px)] flex flex-col gap-[clamp(16px,3.6dvh,32px)] md:max-lg:items-center md:max-lg:text-center lg:flex-row lg:items-end lg:justify-between lg:gap-xl"
+        class="shrink-0 pt-[clamp(20px,4dvh,40px)] flex flex-col gap-[clamp(16px,3.6dvh,32px)] md:max-lg:items-center md:max-lg:text-center lg:flex-row lg:items-end lg:justify-between lg:gap-xl"
       >
         <div class="flex flex-col gap-[clamp(10px,1.9dvh,16px)] lg:max-w-4xl">
           <h1
             id="landing-headline"
-            class="m-0 font-extended text-[clamp(26px,9.1vw_-_4.4px,32px)] leading-[1.06] tracking-[-0.5px] font-extrabold md:max-lg:text-[40px] lg:text-extended-lg text-balance text-light-on-surface dark:text-dark-primary"
+            class="m-0 font-extended text-[clamp(21px,6.8vw,30px)] leading-[1.06] tracking-[-0.5px] font-extrabold md:max-lg:text-[40px] lg:text-extended-lg text-balance text-light-on-surface dark:text-dark-primary"
           >
             {{ l.headline }}
           </h1>
@@ -179,53 +180,118 @@ const hex = (id: (typeof PRESETS)[number]['id']) => PRESETS.find((p) => p.id ===
   `,
 })
 export class Landing {
-  protected readonly stage = STAGE;
   protected readonly i18n = inject(LanguageService);
   private readonly theme = inject(ThemeService);
   private readonly document = inject(DOCUMENT);
 
-  protected readonly current = signal(0);
   protected readonly playing = signal(true);
-  /** The artwork stays hidden until its fonts are in, so it never shows in a fallback face. */
-  protected readonly ready = signal(false);
-  /** Templates drawn so far: the current one and the next, so the page never draws them all at once. */
-  protected readonly drawn = signal(2);
+  /** Tile in the middle. It only grows; the runs repeat. */
+  protected readonly at = signal(0);
+  /** Run of the sentence: the one in the middle, or the next one while its distance is typed. */
+  private readonly typing = signal(0);
+  private readonly erasing = signal(false);
+  private readonly chars = signal(Infinity);
+  private timer: ReturnType<typeof setTimeout> | undefined;
 
-  protected readonly color = computed(() => hex(this.theme.dark() ? 'bone' : 'ink'));
-
-  protected readonly models = computed<ArtModel[]>(() => {
+  /** The sentence of every run, in its three data: distance, time and day. */
+  private readonly sentences = computed(() => {
     const lang = this.i18n.lang();
-    const { weekday, distance, seconds } = ACTIVITY;
-    return SHOWCASE.map((template) => ({
-      template,
-      day: WEEKDAYS[lang][weekday].toLocaleUpperCase(lang),
-      dayPlain: WEEKDAYS[lang][weekday],
-      distance: artDistance(distance),
-      time: formatDuration(seconds),
-      pace: formatDuration(paceSeconds(distance, seconds)),
-      labels: this.i18n.t().art,
-    }));
+    const l = this.i18n.t().landing;
+    return RUNS.map(({ distance, seconds, weekday }) => {
+      const day = weekday === undefined ? '' : WEEKDAYS[lang][weekday];
+      return [
+        `${localizeDistance(String(distance), lang)} km`,
+        l.inTime.replace('{t}', formatDuration(seconds)),
+        day
+          ? l.onDay.replace('{day}', lang === 'en' ? day : day.toLocaleLowerCase(lang))
+          : l.myMarathon,
+      ];
+    });
+  });
+  private readonly parts = computed(() => this.sentences()[runAt(this.typing())]);
+  protected readonly sentence = computed(() => this.parts().join('').slice(0, this.chars()));
+
+  /** Data of the middle run already said: 1 distance, 2 time and pace, 3 day. */
+  private readonly said = computed(() => {
+    if (this.erasing() || this.typing() !== this.at()) return 3;
+    const [distance, time, day] = this.parts().map((part) => part.length);
+    const chars = this.chars();
+    return chars >= distance + time + day ? 3 : chars >= distance + time ? 2 : 1;
   });
 
-  /** One description for the whole rotation: the activity never changes, only its design. */
-  protected readonly description = computed(() =>
-    this.i18n.t().artworkAlt.replace('{text}', describeArtwork(this.models()[0])),
-  );
+  /** Artwork of every run with one, two and three data; kept, so only what changes is drawn again. */
+  private readonly models = computed(() => {
+    const lang = this.i18n.lang();
+    const t = this.i18n.t();
+    return RUNS.map(({ template, distance, seconds, weekday }) =>
+      [1, 2, 3].map((said): ArtModel => {
+        const day = weekday === undefined ? t.landing.marathon : WEEKDAYS[lang][weekday];
+        return {
+          template,
+          day: said > 2 ? day.toLocaleUpperCase(lang) : null,
+          dayPlain: said > 2 ? day : null,
+          distance: artDistance(distance),
+          time: said > 1 ? formatDuration(seconds) : null,
+          pace: said > 1 ? formatDuration(paceSeconds(distance, seconds)) : null,
+          labels: t.art,
+        };
+      }),
+    );
+  });
+
+  /** Finished at the left, in progress in the middle, only their distance at the right. */
+  protected readonly tiles = computed(() => {
+    const at = this.at();
+    const dark = this.theme.dark();
+    return Array.from({ length: SIDE * 2 + 1 }, (_, i) => {
+      const index = at - SIDE + i;
+      const current = index === at;
+      const said = index < at || this.calm ? 3 : current ? this.said() : 1;
+      return {
+        index,
+        current,
+        model: this.models()[runAt(index)][said - 1],
+        // Always the opposite of its tile (the tones of the page's own text and buttons).
+        color: current ? (dark ? '#171717' : '#FFFFFF') : dark ? '#E8E5DC' : '#171717',
+      };
+    });
+  });
+
+  private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   constructor() {
     effect(() => (this.document.title = `PROOF — ${this.i18n.t().landing.headline}`));
-    loadArtFonts().finally(() => this.ready.set(true));
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+    if (this.calm) return;
+    Promise.all(RUNS.map((run) => loadArtFonts(run.template))).finally(() => this.wait(HOLD));
   }
 
-  protected next(): void {
-    this.current.update((i) => (i + 1) % SHOWCASE.length);
-    this.drawn.update((n) => Math.max(n, this.current() + 2));
+  protected toggle(): void {
+    this.playing.update((playing) => !playing);
+    clearTimeout(this.timer);
+    if (this.playing()) this.step();
   }
 
-  /** Choosing a template stops the rotation on it. */
-  protected show(index: number): void {
-    this.playing.set(false);
-    this.drawn.set(SHOWCASE.length);
-    this.current.set(index);
+  private wait(ms: number): void {
+    clearTimeout(this.timer);
+    if (this.playing()) this.timer = setTimeout(() => this.step(), ms);
+  }
+
+  /** One key at a time: erase the sentence, type the next one and hold it. */
+  private step(): void {
+    const full = this.parts().join('').length;
+    if (this.typing() === this.at() && (this.erasing() || this.chars() >= full)) {
+      const left = Math.min(this.chars(), full) - 2;
+      this.erasing.set(left > 0);
+      this.chars.set(Math.max(0, left));
+      if (left <= 0) this.typing.update((index) => index + 1);
+      return this.wait(ERASE);
+    }
+    const chars = this.chars() + 1;
+    this.chars.set(chars);
+    const [distance, time] = this.parts().map((part) => part.length);
+    if (chars === distance) this.at.set(this.typing());
+    if (chars >= full) return this.wait(HOLD);
+    this.wait(chars === distance || chars === distance + time ? TYPE + DATUM : TYPE);
   }
 }

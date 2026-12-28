@@ -65,7 +65,7 @@ function defaultChrome() {
       for (let i = 3; i < d.length; i += 40) if (d[i] > 0) { ink++; h = (h * 31 + d[i - 3] + i) | 0; }
       return { ink, h };
     });
-  const pace = () => text('[role="status"][aria-live="polite"] span:last-child');
+  const pace = () => page.$eval('#pace-field', (e) => e.value);
 
   const tab = async (id) => {
     await page.click('#tab-' + id);
@@ -85,10 +85,10 @@ function defaultChrome() {
   check('artwork description for screen readers', (await described()).startsWith('Artwork:'));
 
   // 2. Inputs and validation
-  check('default pace 5’30” /km, as in the artwork', (await pace()) === '5’30” /km', await pace());
+  check('default pace 5:30', (await pace()) === '5:30', await pace());
   await setInput('input[inputmode="decimal"]', '21.1');
   await setInput('input[inputmode="numeric"]', '1:45:30');
-  check('pace recalculates (21.1 km in 1:45:30 → 5’00”)', (await pace()) === '5’00” /km', await pace());
+  check('pace recalculates (21.1 km in 1:45:30 → 5:00)', (await pace()) === '5:00', await pace());
   const ink1 = await canvasInk();
   check('artwork redraws on edit', ink1.h !== ink0.h);
   await setInput('input[inputmode="numeric"]', '99:99:99x');
@@ -125,6 +125,24 @@ function defaultChrome() {
   await retype(time, '5500');
   await retype('input[inputmode="decimal"]', '10');
 
+  // Distance and pace give the time; distance and time give the pace; the last one typed stays.
+  const [km, rate] = ['#distance-field', '#pace-field'];
+  await retype(rate, '500');
+  check('a typed pace sets the time', (await value(rate)) === '5:00' && (await value(time)) === '50:00' && (await described()).includes('50:00') && (await described()).includes('5:00'), await described());
+  await retype(km, '21.0975');
+  check('with the pace given, a new distance changes the time', (await value(rate)) === '5:00' && (await value(time)) === '1:45:29', (await value(rate)) + ' ' + (await value(time)));
+  await retype(time, '14000');
+  check('a typed time sets the pace again', (await value(rate)) === '4:44', await value(rate));
+  await retype(km, '10');
+  check('with the time given, a new distance changes the pace', (await value(time)) === '1:40:00' && (await value(rate)) === '10:00', (await value(time)) + ' ' + (await value(rate)));
+  await retype(rate, '5');
+  const half = (await described()).includes('1:40:00') || (await described()).includes('TIME');
+  await page.$eval(rate, (e) => e.blur());
+  await sleep(150);
+  check('a wrong pace shows its error and blocks the export', half && (await page.$('#pace-error')) !== null && (await page.$eval('app-export-bar > button', (b) => b.disabled)));
+  await retype(time, '5500');
+  check('typing the time instead clears it', (await page.$('#pace-error')) === null && (await value(rate)) === '5:30' && (await page.$eval('app-export-bar > button', (b) => !b.disabled)));
+
   // 3. The day
   await page.select('#editor-panel select', '7');
   await sleep(200);
@@ -135,7 +153,8 @@ function defaultChrome() {
     await sleep(200);
     check('custom day reaches the artwork', (await described()).toUpperCase().includes('RACE DAY'));
   }
-  check('no elevation among the data', !/elev/i.test(await text('#editor-panel')) && (await page.$$('#editor-panel input')).length === 3);
+  check('no elevation among the data', !/elev/i.test(await text('#editor-panel')) && (await page.$$('#editor-panel input')).length === 4);
+  check('own text goes in its own field, under the day', await page.evaluate(() => document.querySelector('#editor-panel input[maxlength]').getBoundingClientRect().top >= document.querySelector('#editor-panel select').getBoundingClientRect().bottom));
   await page.select('#editor-panel select', '3');
   await sleep(200);
   check('a weekday takes the own text away', (await described()).includes('WEDNESDAY') && !(await page.$('#editor-panel input[maxlength]')));
@@ -154,6 +173,35 @@ function defaultChrome() {
   check('nothing shown: export blocked with a note', (await page.$eval('app-export-bar > button', (b) => b.disabled)) && /at least one/.test(await text('app-export-bar [role="status"]')), await text('app-export-bar [role="status"]'));
   for (const b of await page.$$('[role="switch"]')) await b.click();
   await sleep(200);
+
+  // The landing opens with the very artwork the editor opens with, and phones show templates in threes.
+  {
+    const phone = await (await browser.createBrowserContext()).newPage();
+    await phone.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+    await phone.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    const opening = async (path, selector) => {
+      await phone.goto(BASE + path, { waitUntil: 'networkidle0' });
+      await sleep(600);
+      return phone.$eval(selector, (c) => {
+        const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+        const solid = d.findIndex((v, i) => i % 4 === 3 && v === 255) - 3;
+        return c.getAttribute('aria-label') + ' ' + [d[solid], d[solid + 1], d[solid + 2]];
+      });
+    };
+    const landing = await opening('/', '.landing-tile.is-current canvas');
+    const editor = await opening('/create', 'main section canvas');
+    check('landing and editor open on the same artwork', landing === editor, landing + ' | ' + editor);
+    const cardHeight = () => phone.$eval('main section', (s) => Math.round(s.getBoundingClientRect().height));
+    const plain = await cardHeight();
+    await phone.select('#editor-panel select', '7');
+    await sleep(300);
+    check('phones: the own text field does not shrink the artwork', (await cardHeight()) === plain, plain + ' ' + (await cardHeight()));
+    await phone.click('#tab-template');
+    await sleep(400);
+    const rows = await phone.$$eval('[data-template]', (all) => all.map((b) => Math.round(b.getBoundingClientRect().top)));
+    check('phones: templates in rows of three, scrolled up and down', new Set(rows.slice(0, 3)).size === 1 && rows[3] > rows[0] && (await phone.$eval('#editor-panel', (p) => p.scrollHeight > p.clientHeight && p.scrollWidth <= p.clientWidth)));
+    await phone.browserContext().close();
+  }
 
   // 4. Tabs and templates
   check('3 tabs, one selected', (await page.$$('[role="tab"]')).length === 3 && (await page.$$('[role="tab"][aria-selected="true"]')).length === 1);
@@ -196,7 +244,18 @@ function defaultChrome() {
   await tab('style');
   await tab('template');
   check('the artwork stays put between tabs', new Set(boxes).size === 1, boxes.join(' '));
-  check('the strip opens on the current template', await page.$eval('[data-template][aria-pressed="true"]', (b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }));
+  const inPanel = (selector) => page.$$eval(selector, (all) => { const p = document.querySelector('#editor-panel').getBoundingClientRect(); return all.every((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= p.top - 1 && r.bottom <= p.bottom + 1; }); });
+  check('the panel opens on the current template', await inPanel('[data-template][aria-pressed="true"]'));
+  const before12 = page.viewport();
+  const cutAt = [];
+  for (const [width, height] of [[768, 1024], [1366, 650], [1440, 900]]) {
+    await page.setViewport({ width, height });
+    await sleep(300);
+    if (!(await inPanel('[data-template]'))) cutAt.push(width + 'x' + height);
+  }
+  check('from 768 px, the 12 templates are on screen at once', cutAt.length === 0, cutAt.join(' '));
+  await page.setViewport(before12);
+  await sleep(300);
 
   // 5. Style: presets, custom colour, opacity
   await tab('style');
@@ -323,8 +382,7 @@ function defaultChrome() {
 
   // 12. Landing
   await page.evaluate(() => localStorage.clear());
-  const slide = () =>
-    page.$$eval('[data-slide]', (b) => b.findIndex((x) => x.getAttribute('aria-current')));
+  const slide = () => page.$eval('.landing-strip', (s) => +s.dataset.at);
   const until = async (test, ms) => {
     for (let t = 0; t < ms; t += 100) {
       if (await test()) return true;
@@ -336,21 +394,47 @@ function defaultChrome() {
   check('landing 200 with its own title', landing.status() === 200 && (await page.title()).includes('Every effort'), await page.title());
   check('landing has one h1 and a link to the editor', (await page.$$('h1')).length === 1 && (await page.$('main a[href="/create"]')) !== null);
   check('call to action on screen without scrolling', await page.$eval('main a[href="/create"]', (a) => a.getBoundingClientRect().bottom <= innerHeight));
-  const slides = (await page.$$('[data-slide]')).length;
   const started = await slide();
-  check('templates rotate by themselves', await until(async () => (await slide()) === (started + 1) % slides, 6000));
-  check('only one template visible', await until(() => page.$$eval('.landing-art', (a) => a.filter((x) => getComputedStyle(x).opacity > 0).length === 1), 2000));
+  // Every tile on screen shows an artwork that can be read, all the time and in both themes.
+  const watch = (ms) =>
+    page.evaluate(async (ms) => {
+      const lum = (r, g, b) => [r, g, b].map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const bad = new Set();
+      const end = performance.now() + ms;
+      while (performance.now() < end) {
+        await new Promise((r) => setTimeout(r, 60));
+        for (const tile of document.querySelectorAll('.landing-tile')) {
+          const box = tile.getBoundingClientRect();
+          if (box.right < 30 || box.left > innerWidth - 30) continue;
+          const c = tile.querySelector('canvas');
+          const d = c.width ? c.getContext('2d').getImageData(0, 0, c.width, c.height).data : [];
+          let p = 3;
+          while (p < d.length && d[p] < 250) p += 4;
+          const back = lum(...getComputedStyle(tile).backgroundColor.match(/\d+/g).map(Number));
+          const ink = p < d.length ? lum(d[p - 3], d[p - 2], d[p - 1]) : back;
+          const contrast = (Math.max(ink, back) + 0.05) / (Math.min(ink, back) + 0.05);
+          if (contrast < 7) bad.add(tile.style.getPropertyValue('--index') + ': ' + contrast.toFixed(1));
+        }
+      }
+      return [...bad];
+    }, ms);
+  const themeButton = '[aria-label*="dark" i], [aria-label*="light" i]';
+  const faded = await watch(11000);
+  await page.click(themeButton);
+  await sleep(300);
+  faded.push(...(await watch(6000)));
+  await page.click(themeButton);
+  check('every artwork on screen can be read at any moment', faded.length === 0, faded.join(', '));
+  check('runs follow one another by themselves', (await slide()) >= started + 2);
   const pauseButton = '.landing-toggle';
+  const state = () => page.$eval('.landing-strip', (s) => s.dataset.at + document.querySelector('.landing-sentence').textContent);
   await page.click(pauseButton);
-  const held = await slide();
+  const held = await state();
   await sleep(4500);
-  check('pause stops the rotation', (await slide()) === held);
+  check('pause stops the sentence and the strip', (await state()) === held, held);
   await page.click(pauseButton);
-  check('play resumes it', await until(async () => (await slide()) !== held, 6000));
-  await page.click('[data-slide]:nth-of-type(3)');
-  await sleep(4500);
-  check('choosing a template shows it and stops', (await slide()) === 2);
-  // The whole composition is the pause button; its icon shows only under a mouse, with keyboard focus or while paused.
+  check('play resumes it', await until(async () => (await state()) !== held, 6000));
+  // The current artwork is the pause button; its icon shows only under a mouse, with keyboard focus or while paused.
   const calm = await (await browser.createBrowserContext()).newPage();
   const icon = async () => {
     await sleep(400);
@@ -379,7 +463,7 @@ function defaultChrome() {
   await calm.goto(BASE + '/', { waitUntil: 'networkidle0' });
   check('reduced motion: nothing to pause', await calm.evaluate(() => !document.querySelector('.landing-toggle')?.offsetParent));
   await calm.close();
-  // The ink of every template, in every language, stays inside the window the stage shows.
+  // Nothing is cut and the call to action is on screen, in every language and size.
   const pick = async (label) => {
     await page.click('app-preferences button[aria-haspopup]');
     await sleep(150);
@@ -387,30 +471,39 @@ function defaultChrome() {
     await sleep(250);
   };
   const cut = [];
+  const usual = page.viewport();
   for (const label of ['English', 'Español', 'Català']) {
     await pick(label);
-    const bad = await page.$$eval(
-      '.landing-art canvas',
-      (all, l) =>
-        all.flatMap((c, i) => {
-          const k = 1080 / c.width;
+    for (const [width, height] of [[1920, 1063], [1440, 900], [1024, 700], [768, 1024], [390, 844], [390, 664], [320, 568]]) {
+      await page.setViewport({ width, height });
+      await sleep(250);
+      const bad = await page.evaluate(() => {
+        const found = [];
+        document.querySelectorAll('.landing-tile canvas').forEach((c, i) => {
           const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
           let ink = 0;
-          let out = 0;
+          let edge = 0;
           for (let p = 3; p < d.length; p += 4) {
             if (d[p] < 16) continue;
             ink++;
-            const x = (((p - 3) / 4) % c.width) * k;
-            const y = Math.floor((p - 3) / 4 / c.width) * k;
-            if (x < 56 - k || x > 1024 + k || y < 240 || y > 760) out++;
+            const x = ((p - 3) / 4) % c.width;
+            const y = Math.floor((p - 3) / 4 / c.width);
+            if (x < 2 || y < 2 || x > c.width - 3 || y > c.height - 3) edge++;
           }
-          return ink && !out ? [] : [`${l} ${i}: ${out}/${ink}`];
-        }),
-      label,
-    );
-    cut.push(...bad);
+          if (!ink || edge) found.push(`artwork ${i}`);
+        });
+        const sentence = document.querySelector('.landing-sentence');
+        if (sentence.scrollWidth > sentence.clientWidth) found.push('sentence');
+        if (document.querySelector('main a[href="/create"]').getBoundingClientRect().bottom > innerHeight) found.push('call to action');
+        if (document.documentElement.scrollWidth > innerWidth) found.push('sideways scroll');
+        return found;
+      });
+      cut.push(...bad.map((b) => `${label} ${width}×${height}: ${b}`));
+    }
+    await page.setViewport(usual);
+    await sleep(200);
   }
-  check('no template is cut in any language', cut.length === 0, cut.join(', '));
+  check('landing: nothing is cut in any language or size', cut.length === 0, cut.join(', '));
   await page.click('app-preferences > button');
   await sleep(200);
   await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('main a[href="/create"]')]);
@@ -419,7 +512,7 @@ function defaultChrome() {
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   await go('/');
   await sleep(4500);
-  check('reduced motion: no rotation', (await slide()) === 0);
+  check('reduced motion: a whole sentence and nothing moves', (await slide()) === 0 && /^10 km/.test(await page.$eval('.landing-sentence', (s) => s.textContent)));
   await page.emulateMediaFeatures([]);
 
   // The installed app starts on the editor, also when it was installed with / as its start page.

@@ -8,9 +8,12 @@ import {
   formatDistance,
   formatDuration,
   localizeDistance,
+  paceError,
   paceSeconds,
   parseDistance,
+  parsePace,
   parseTime,
+  timeAtPace,
   timeError,
 } from './activity';
 import { ArtModel, DEFAULT_TEMPLATE, TemplateId, templateInfo } from './artwork';
@@ -55,7 +58,6 @@ export class EditorStore {
   // Activity (raw text as typed, so a half-typed value is never rewritten under the cursor).
   // Starts filled with an example the user edits: 10 km and 55:00 (Jose, 2026-12-10).
   readonly distanceText = signal(formatDistance(10, this.i18n.lang()));
-  readonly timeText = signal('55:00');
   /** 0–6 as Date.getDay(), or CUSTOM_DAY: the user's own text replaces the weekday. */
   readonly weekday = signal(new Date().getDay());
   /** Free text for the day slot (a race name, «CURSA DE LA MERCÈ»…), used when weekday is CUSTOM_DAY. */
@@ -63,23 +65,36 @@ export class EditorStore {
 
   // Template and style.
   readonly template = signal<TemplateId>(DEFAULT_TEMPLATE);
-  readonly colorChoice = signal<ColorChoice>('bone');
+  readonly colorChoice = signal<ColorChoice>('white');
   /** Last custom tone; picking a preset keeps it, so Custom brings it back. */
   readonly customColor = signal(DEFAULT_CUSTOM);
   readonly opacity = signal(100);
   readonly visible = signal<Record<Metric, boolean>>({ ...ALL_VISIBLE });
 
-  readonly distance = computed(() => parseDistance(this.distanceText()));
-  readonly seconds = computed(() => parseTime(this.timeText()));
+  /**
+   * Time and pace give each other: the last one typed stays as written and the other is worked out,
+   * also when the distance changes (Jose, 2026-12-28).
+   */
+  readonly given = signal<'time' | 'pace'>('time');
+  private readonly typedTime = signal('55:00');
+  private readonly typedPace = signal('');
 
-  /** Required field being typed in: a half-typed value must not take its data off the artwork. */
-  readonly editing = signal<'distance' | 'time' | null>(null);
+  readonly distance = computed(() => parseDistance(this.distanceText()));
+  private readonly givenTime = computed(() => parseTime(this.typedTime()));
+  private readonly givenPace = computed(() => parsePace(this.typedPace()));
+
+  /** Field being typed in: a half-typed value must not take its data off the artwork. */
+  readonly editing = signal<'distance' | 'time' | 'pace' | null>(null);
   private readonly lastDistance = linkedSignal<number | null, number | null>({
     source: this.distance,
     computation: (value, previous) => value ?? previous?.value ?? null,
   });
-  private readonly lastSeconds = linkedSignal<number | null, number | null>({
-    source: this.seconds,
+  private readonly lastTime = linkedSignal<number | null, number | null>({
+    source: this.givenTime,
+    computation: (value, previous) => value ?? previous?.value ?? null,
+  });
+  private readonly lastPace = linkedSignal<number | null, number | null>({
+    source: this.givenPace,
     computation: (value, previous) => value ?? previous?.value ?? null,
   });
   /** What the artwork shows: while its field is edited, the last valid value. */
@@ -88,18 +103,38 @@ export class EditorStore {
     return this.editing() === 'distance' ? last : this.distance();
   });
   private readonly shownSeconds = computed(() => {
-    const last = this.lastSeconds();
-    return this.editing() === 'time' ? last : this.seconds();
+    const last = this.lastTime();
+    if (this.given() === 'time') return this.editing() === 'time' ? last : this.givenTime();
+    const distance = this.shownDistance();
+    const pace = this.shownPace();
+    return distance !== null && pace !== null ? timeAtPace(distance, pace) : null;
+  });
+  private readonly shownPace = computed((): number | null => {
+    const last = this.lastPace();
+    if (this.given() === 'pace') return this.editing() === 'pace' ? last : this.givenPace();
+    const distance = this.shownDistance();
+    const seconds = this.shownSeconds();
+    return distance !== null && seconds !== null ? paceSeconds(distance, seconds) : null;
   });
   readonly pace = computed(() => {
-    const d = this.shownDistance();
-    const s = this.shownSeconds();
-    return d !== null && s !== null ? formatDuration(paceSeconds(d, s)) : null;
+    const pace = this.shownPace();
+    return pace === null ? null : formatDuration(pace);
   });
+
+  /** Text of both fields: as typed, or worked out from the other one. */
+  readonly timeText = computed(() => {
+    if (this.given() === 'time') return this.typedTime();
+    const seconds = this.shownSeconds();
+    return seconds === null ? '' : formatDuration(seconds);
+  });
+  readonly paceText = computed(() =>
+    this.given() === 'pace' ? this.typedPace() : (this.pace() ?? ''),
+  );
 
   readonly errors = computed(() => ({
     distance: distanceError(this.distanceText()),
-    time: timeError(this.timeText()),
+    time: this.given() === 'time' ? timeError(this.typedTime()) : null,
+    pace: this.given() === 'pace' ? paceError(this.typedPace()) : null,
   }));
 
   readonly color = computed(() => {
@@ -117,7 +152,11 @@ export class EditorStore {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18;
   });
 
-  readonly requiredValid = computed(() => this.distance() !== null && this.seconds() !== null);
+  readonly requiredValid = computed(
+    () =>
+      this.distance() !== null &&
+      (this.given() === 'time' ? this.givenTime() : this.givenPace()) !== null,
+  );
   /** Whether any data is left on the artwork: with everything hidden, some templates are blank. */
   readonly hasData = computed(() => {
     const { day, distance, time, pace } = this.art();
@@ -161,6 +200,16 @@ export class EditorStore {
       previous = lang;
       this.distanceText.update((text) => localizeDistance(text, lang));
     });
+  }
+
+  setTime(text: string): void {
+    this.typedTime.set(text);
+    this.given.set('time');
+  }
+
+  setPace(text: string): void {
+    this.typedPace.set(text);
+    this.given.set('pace');
   }
 
   toggle(metric: Metric): void {

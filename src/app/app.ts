@@ -31,7 +31,7 @@ import { SiteHeader } from './ui/site-header';
     >
       <section
         [attr.aria-label]="t.livePreview"
-        class="flex-1 basis-0 min-h-[150px] max-h-[320px] md:max-h-[400px] mt-auto split:mt-0 split:h-full split:min-w-0 lg:max-h-[500px] rounded-lg overflow-hidden transition-colors duration-state-change ease-state-change"
+        class="flex-1 basis-0 min-h-[150px] max-lg:[@media(max-height:600px)]:min-h-[112px] max-h-[min(400px,100vw_-_48px)] md:max-h-[400px] mt-auto split:mt-0 split:h-full split:min-w-0 lg:max-h-[clamp(500px,66dvh,680px)] rounded-lg overflow-hidden transition-colors duration-state-change ease-state-change"
         [class]="
           store.onDark()
             ? 'bg-light-on-surface dark:bg-dark-surface-secondary'
@@ -42,12 +42,12 @@ import { SiteHeader } from './ui/site-header';
       </section>
 
       <div
-        class="[--edge:clamp(16px,20vw_-_48px,24px)] split:[--edge:4px] md:[--edge:4px] min-h-0 mb-auto flex flex-col split:mb-0 split:h-full split:w-[320px] split:shrink-0 lg:w-[400px] lg:max-h-[500px]"
+        class="[--edge:clamp(16px,20vw_-_48px,24px)] split:[--edge:4px] md:[--edge:4px] min-h-0 mb-auto flex flex-col split:mb-0 split:h-full split:w-[320px] split:shrink-0 lg:w-[400px] lg:max-h-[clamp(500px,66dvh,680px)]"
       >
         <app-editor-controls />
         <!-- The line for its messages is always there, so the artwork never moves on export. -->
         <app-export-bar
-          class="shrink-0 pt-lg low:pt-sm [&>[role=status]]:min-h-[16px] [&>[role=status]]:mb-sm"
+          class="shrink-0 pt-lg low:pt-sm lg:pt-xl [&>[role=status]]:min-h-[16px] [&>[role=status]]:mb-sm"
         />
       </div>
     </main>

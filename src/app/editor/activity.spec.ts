@@ -8,7 +8,9 @@ import {
   maskTime,
   paceSeconds,
   parseDistance,
+  parsePace,
   parseTime,
+  timeAtPace,
 } from './activity';
 
 describe('activity', () => {
@@ -56,6 +58,17 @@ describe('activity', () => {
     expect(parseTime('51:60')).toBeNull();
     expect(parseTime('0:00')).toBeNull();
     expect(parseTime('51')).toBeNull();
+  });
+
+  it('reads a pace with a colon or as the artwork writes it', () => {
+    expect(['5:30', '5’30”', "5'30"].map(parsePace)).toEqual([330, 330, 330]);
+    expect(['5', '5:75', ''].map(parsePace)).toEqual([null, null, null]);
+  });
+
+  it('works the time out from the distance and the pace', () => {
+    expect(formatDuration(timeAtPace(10, 330))).toBe('55:00');
+    expect(formatDuration(timeAtPace(21.0975, 300))).toBe('1:45:29');
+    expect(formatDuration(timeAtPace(42.195, 341))).toBe('3:59:48');
   });
 
   it('formats long durations with hours', () => {
