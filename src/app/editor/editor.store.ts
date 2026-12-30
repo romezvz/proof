@@ -68,6 +68,8 @@ export class EditorStore {
   readonly colorChoice = signal<ColorChoice>('white');
   /** Last custom tone; picking a preset keeps it, so Custom brings it back. */
   readonly customColor = signal(DEFAULT_CUSTOM);
+  /** Whether a custom tone has been chosen: from then on it has its place among the colours. */
+  readonly hasCustom = signal(false);
   readonly opacity = signal(100);
   readonly visible = signal<Record<Metric, boolean>>({ ...ALL_VISIBLE });
 
@@ -216,11 +218,18 @@ export class EditorStore {
     this.visible.update((v) => ({ ...v, [metric]: !v[metric] }));
   }
 
+  /** Before the picker opens: the custom tone, or the current colour to start from. */
+  startCustom(): void {
+    if (this.hasCustom()) this.colorChoice.set('custom');
+    else this.customColor.set(this.color());
+  }
+
   /** Applies a HEX typed or picked for the custom colour; returns false if it is not #RRGGBB. */
   setCustomColor(value: string): boolean {
     const hex = (value.trim().startsWith('#') ? value.trim() : `#${value.trim()}`).toUpperCase();
     if (!/^#[0-9A-F]{6}$/.test(hex)) return false;
     this.customColor.set(hex);
+    this.hasCustom.set(true);
     this.colorChoice.set('custom');
     return true;
   }

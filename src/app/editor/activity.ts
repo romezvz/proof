@@ -50,6 +50,21 @@ export function maskTime(text: string): string {
     .replace(/\B(?=(\d{2})+$)/g, ':');
 }
 
+/** The official distances, whose three or four decimals are typed as one number too. */
+const OFFICIAL: Record<string, number> = { '42195': 2, '21097': 2, '210975': 2 };
+
+/**
+ * Decimal separator for a distance typed as plain digits: up to two are whole kilometres and from
+ * three the last two are the decimals. 10 → 10, 1050 → 10,50, 42195 → 42,195.
+ */
+export function maskDistance(text: string, lang: Lang): string {
+  const digits = text.replace(/\D/g, '').slice(0, 6);
+  if (digits.length < 3) return digits;
+  const at = OFFICIAL[digits] ?? digits.slice(0, 5).length - 2;
+  const kept = OFFICIAL[digits] ? digits : digits.slice(0, 5);
+  return kept.slice(0, at) + (lang === 'en' ? '.' : ',') + kept.slice(at);
+}
+
 /** The same distance with the decimal separator of the language. */
 export function localizeDistance(text: string, lang: Lang): string {
   return text.replace(/[.,]/, lang === 'en' ? '.' : ',');

@@ -221,50 +221,193 @@
   }
 
   /*
-   * Templates. Phones: rows of three with their names, and the panel scrolls. From 768 px, the twelve
-   * at once: 6 × 2 on tablets, 4 × 3 on low desktop windows and 3 × 4, with names, on desktop.
+   * The artwork and its neighbours (ui/template-carousel.ts), from edge to edge of the screen, with the
+   * current one in the middle.
    */
-  .template-grid {
+  app-template-carousel {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: calc(100vw + 88px);
+  }
+  .carousel {
+    --slide: calc(100vw - 80px);
+    --slide-gap: 12px;
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    overflow: hidden;
+    touch-action: pan-y;
+    user-select: none;
+    cursor: grab;
+  }
+  .carousel.is-dragging {
+    cursor: grabbing;
+  }
+  .carousel-track {
+    position: absolute;
+    inset-block: 0;
+    left: calc(50% - var(--slide) / 2);
+    width: var(--slide);
+    transform: translateX(calc(var(--at) * -1 * (100% + var(--slide-gap)) + var(--drag)));
+    transition: transform 420ms cubic-bezier(0.22, 0.9, 0.24, 1);
+  }
+  .carousel.is-dragging .carousel-track,
+  .carousel.is-jumping .carousel-track {
+    transition: none;
+  }
+  .carousel-slide {
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    transform: translateX(calc(var(--index) * (100% + var(--slide-gap))));
+    transition: background-color 200ms ease-out;
+  }
+  .carousel-bar {
+    width: 100%;
+    max-width: 720px;
+    padding-top: 4px;
+    margin-inline: auto;
+    white-space: nowrap;
+  }
+  @media (min-width: 700px) {
+    .carousel {
+      --slide: calc(100vw - 160px);
+      --slide-gap: 16px;
+    }
+  }
+  /* A square of the landing's size, or what the height leaves: 360 px go to everything else. */
+  @media (min-width: 700px) and (min-height: 501px) {
+    app-root:not(.is-typing) app-template-carousel {
+      flex: none;
+      max-height: none;
+    }
+    .carousel {
+      --slide: clamp(170px, min(100dvh - 360px, 100vw - 240px), 560px);
+    }
+    app-root:not(.is-typing) .carousel {
+      flex: none;
+      height: var(--slide);
+    }
+    .carousel-bar {
+      padding-top: 16px;
+    }
+  }
+  .carousel-arrow {
+    @apply inline-flex h-11 w-11 mouse:h-9 mouse:w-9 items-center justify-center rounded-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-secondary;
+  }
+  .carousel-arrow svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .carousel-track {
+      transition: none;
+    }
+  }
+
+  /*
+   * All the templates (ui/template-gallery.ts): a sheet from the bottom on phones, a centred window
+   * from 768 px. Three columns, four from 768 px.
+   */
+  .gallery-dialog {
+    @apply m-0 max-w-none border-0 bg-transparent p-0;
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+  }
+  .gallery-dialog::backdrop {
+    background: rgb(23 23 23 / 0.35);
+  }
+  .dark .gallery-dialog::backdrop {
+    background: rgb(0 0 0 / 0.6);
+  }
+  .gallery-panel {
+    max-height: min(88dvh, 760px);
+    border-radius: 16px 16px 0 0;
+    border-bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .gallery-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-auto-rows: 120px;
-    align-content: start;
+    gap: 12px;
   }
-  /* As high as the other tabs (208 px and its 4 px at each side), so the artwork never moves. */
-  @media (max-width: 767px) and (min-height: 501px) {
-    .template-panel {
-      flex: 0 1 216px;
+  .gallery-dialog[open] .gallery-panel {
+    animation: gallery-sheet 260ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .gallery-dialog[open]::backdrop {
+    animation: gallery-fade 200ms ease-out;
+  }
+  @keyframes gallery-sheet {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
     }
   }
-  .template-name {
-    @apply truncate;
-  }
-  @media (min-width: 768px) and (min-height: 501px) {
-    .template-grid {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      grid-auto-rows: 96px;
-    }
-    .template-name {
-      @apply sr-only;
+  @keyframes gallery-fade {
+    from {
+      opacity: 0;
     }
   }
-  @media (min-width: 1024px) {
-    .template-grid {
+  @media (min-width: 768px) {
+    .gallery-dialog {
+      inset: 0;
+      width: min(calc(100% - 64px), 760px);
+      margin: auto;
+      height: fit-content;
+    }
+    .gallery-panel {
+      max-height: min(calc(100dvh - 64px), 820px);
+      border-radius: 12px;
+      border-bottom-width: 1px;
+      padding-bottom: 0;
+    }
+    .gallery-grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      grid-auto-rows: minmax(60px, 1fr);
-      align-content: stretch;
-      /* A fixed height: with a minimum, the rows would grow with the size the thumbnails had before. */
-      height: 100%;
-      min-height: 204px;
+      gap: 16px;
+    }
+    @keyframes gallery-sheet {
+      from {
+        transform: translateY(8px) scale(0.98);
+        opacity: 0;
+      }
     }
   }
-  @media (min-width: 1024px) and (min-height: 840px) {
-    .template-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .template-name {
-      @apply not-sr-only truncate;
+  @media (prefers-reduced-motion: reduce) {
+    .gallery-dialog[open] .gallery-panel,
+    .gallery-dialog[open]::backdrop {
+      animation: none;
     }
   }
+
+  /* The custom colour (ui/color-dialog.ts): the same window, small and with nothing dimmed. */
+  .gallery-dialog.color-dialog::backdrop {
+    background: transparent;
+  }
+  .color-dialog .gallery-panel {
+    max-height: calc(100dvh - 16px);
+    box-shadow: 0 8px 32px rgb(0 0 0 / 0.16);
+  }
+  .dark .color-dialog .gallery-panel {
+    box-shadow: 0 8px 32px rgb(0 0 0 / 0.6);
+  }
+  @media (min-width: 768px) {
+    .color-dialog {
+      inset: var(--y, 0) auto auto var(--x, 0);
+      width: 320px;
+      margin: 0;
+    }
+  }
+
   /* Stitch text input. 16 px on touch screens: below that, iPhones zoom the page on focus. */
   .field {
     @apply rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-divider dark:border-dark-divider text-light-on-surface dark:text-dark-on-surface font-body text-[16px] leading-[20px] mouse:text-body-md focus:outline-none focus:border-light-divider dark:focus:border-dark-divider focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary;
@@ -287,32 +430,6 @@
     }
   }
 
-  /* On phones the second column is wider: the day is the longest text. */
-  .data-grid {
-    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
-  }
-  @media (min-width: 768px) and (min-height: 501px) {
-    .data-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  /* A field with its switch inside, at the right. Off: hidden on the artwork, still editable. */
-  .data-field {
-    @apply w-full min-h-[44px] mouse:min-h-[40px] pl-md pr-[56px];
-  }
-  select.data-field {
-    @apply pr-[68px];
-    background-position: right 48px center;
-  }
-  .data-field.is-off {
-    @apply bg-transparent dark:bg-transparent text-light-text-secondary dark:text-dark-text-secondary;
-  }
-  /* The app's own grey shows it: browsers would fade it further. */
-  .data-field:disabled {
-    @apply pr-md;
-    opacity: 1;
-    background-image: none;
-  }
   /* 36 × 20 to see; as wide and high as a finger to touch. */
   .data-switch {
     @apply flex h-full w-[52px] items-center justify-center rounded;
@@ -342,8 +459,377 @@
       transition: none;
     }
   }
-  .field-error {
-    @apply border-light-error dark:border-dark-error focus:border-light-error dark:focus:border-dark-error;
+  /*
+   * The dock (ui/editor-dock.ts). On phones, three rows: the data, the colours and Export. From 700 px,
+   * the colours go up to the carousel's own line and the data share theirs with Export.
+   */
+  .dock {
+    --page: #ffffff;
+    --on: #171717;
+    --line: #d4d4d4;
+    @apply relative block w-full max-w-[720px] mx-auto pt-sm;
+  }
+  .dark .dock {
+    --page: #121212;
+    --on: #e8e5dc;
+    --line: #454545;
+  }
+  .dock-rows {
+    @apply flex flex-col gap-sm;
+  }
+  /* No box: hairlines between the data, and a pencil by each name to say it can be changed. */
+  .dock-chips {
+    display: grid;
+    grid-template-columns: 1fr 0.85fr 1.05fr 1.15fr;
+  }
+  .dock-chip {
+    @apply relative min-w-0 h-14 px-xs flex flex-col items-center justify-center font-label tabular-nums text-light-on-surface dark:text-dark-on-surface;
+    border-radius: 10px;
+    transition: background-color 120ms ease-out;
+  }
+  .dock-chip:focus-visible {
+    outline: 2px solid var(--on);
+    outline-offset: -2px;
+    box-shadow: none;
+  }
+  .dock-chip + .dock-chip::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    inset-block: 14px;
+    width: 1px;
+    background: var(--line);
+  }
+  .dock-chip[aria-expanded='true']::before,
+  .dock-chip[aria-expanded='true'] + .dock-chip::before {
+    opacity: 0;
+  }
+  .dock-chip:active:not(:disabled, [aria-expanded='true']) {
+    @apply bg-light-surface-secondary dark:bg-dark-surface-secondary;
+  }
+  .dock-chip > :is(small, b) {
+    @apply max-w-full truncate;
+  }
+  .dock-chip small {
+    @apply text-label-sm font-normal tracking-normal text-[#666666] dark:text-dark-text-secondary;
+  }
+  .dock-chip b {
+    @apply text-[14px] leading-[20px] font-semibold;
+  }
+  .dock-pencil {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    margin-left: 2px;
+    vertical-align: -1px;
+    stroke-width: 2;
+    opacity: 0.7;
+    transition: opacity 120ms ease-out;
+  }
+  .dock :is(.dock-pencil, .color-any svg) {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  @media (hover: hover) {
+    .dock-chip:not(:disabled, [aria-expanded='true']):hover {
+      @apply bg-light-surface-secondary dark:bg-dark-surface-secondary;
+    }
+    .dock-chip:hover .dock-pencil {
+      opacity: 1;
+    }
+  }
+  /* Hidden on the artwork, or without a place in the template. */
+  .dock-chip.is-off b {
+    @apply font-normal text-[#666666] dark:text-dark-text-secondary;
+  }
+  .dock-chip.is-off:not(:disabled) b {
+    text-decoration: line-through;
+  }
+  .dock-chip.is-wrong b {
+    @apply text-light-error dark:text-dark-error;
+  }
+  .dock-day {
+    @apply h-11 rounded font-label text-label-md bg-light-surface-secondary dark:bg-dark-surface-secondary text-light-on-surface dark:text-dark-on-surface;
+  }
+  .dock-chip[aria-expanded='true'],
+  .dock-day[aria-pressed='true'] {
+    @apply bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary;
+  }
+  .dock-chip[aria-expanded='true'] > * {
+    @apply text-light-on-primary dark:text-dark-on-primary;
+  }
+
+  .dock-under {
+    @apply flex flex-col gap-xs;
+  }
+  .dock-look {
+    @apply flex items-center justify-between gap-sm;
+    margin-inline: -6px;
+  }
+  .color-dot {
+    @apply inline-flex h-11 w-10 items-center justify-center rounded-full;
+  }
+  .color-dot > span {
+    @apply h-7 w-7 rounded-full border border-light-text-secondary/40 dark:border-dark-text-secondary/50;
+    transition: box-shadow 160ms ease-out;
+  }
+  .color-dot[aria-checked='true'] > span {
+    box-shadow:
+      0 0 0 3px var(--page),
+      0 0 0 5px var(--on);
+  }
+  /* A ring of every colour with a pencil: always the button to choose one, never the chosen one. */
+  .color-dot > .color-any {
+    display: grid;
+    place-items: center;
+    border: 0;
+    color: var(--on);
+    background:
+      radial-gradient(circle, var(--page) 10.5px, transparent 11px),
+      conic-gradient(#f44, #fc3, #4c6, #3cd, #46f, #d4c, #f44);
+  }
+  .color-any svg {
+    width: 13px;
+    height: 13px;
+    stroke-width: 2.2;
+  }
+  .dock-opacity {
+    @apply h-11 px-sm rounded-sm inline-flex items-center gap-[6px] font-label text-label-md font-semibold tabular-nums text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-secondary;
+  }
+  .dock-opacity[aria-expanded='true'] {
+    @apply bg-light-surface-secondary dark:bg-dark-surface-secondary;
+  }
+  .dock-opacity svg {
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+  }
+  @media (max-width: 374px) {
+    .dock-pencil {
+      display: none;
+    }
+    .dock-chip {
+      padding-inline: 1px;
+    }
+    .dock-chip b {
+      font-size: 13px;
+      letter-spacing: -0.02em;
+    }
+    .color-dot {
+      width: 36px;
+    }
+  }
+  @media (max-width: 359px) {
+    .color-dot {
+      width: 33px;
+    }
+    .color-dot > span {
+      width: 26px;
+      height: 26px;
+    }
+  }
+
+  .dock-panel {
+    @apply absolute inset-x-0 z-10 rounded-lg border border-light-divider dark:border-dark-divider bg-light-surface dark:bg-dark-surface;
+    bottom: calc(100% - 2px);
+    padding: 6px 6px 14px 16px;
+    box-shadow: 0 8px 32px rgb(0 0 0 / 0.16);
+    transition:
+      opacity 160ms ease-out,
+      transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  @starting-style {
+    .dock-panel {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  .dock-body {
+    padding-right: 10px;
+  }
+  /* The typed text goes over its own mask, in the same type, so both read as one value. */
+  .dock-mask {
+    @apply flex font-headline font-semibold tabular-nums text-[34px] leading-[42px] text-light-text-secondary dark:text-dark-text-secondary cursor-text whitespace-pre;
+    letter-spacing: -0.02em;
+  }
+  .dock-typed {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+  .dock-rest {
+    display: block;
+    height: 42px;
+    overflow: hidden;
+  }
+  .dock-rest i {
+    visibility: hidden;
+    font-style: normal;
+  }
+  .dock-rest small {
+    font-size: 16px;
+    line-height: 1;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  .dock-value {
+    @apply absolute inset-x-0 top-0 block h-[42px] w-full border-0 bg-transparent p-0 text-light-on-surface dark:text-dark-on-surface focus:ring-0;
+    font: inherit;
+    letter-spacing: inherit;
+  }
+
+  /* While typing on a phone: the artwork, the field in one line (its button names it) and the data. */
+  .is-typing :is(.carousel-bar, .dock-under, app-site-footer) {
+    display: none;
+  }
+  .is-typing app-site-header {
+    padding-block: 4px;
+  }
+  .is-typing .dock-panel {
+    position: static;
+    margin-bottom: 8px;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .is-typing .dock-panel:has(.dock-value) {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    padding-bottom: 6px;
+  }
+  .is-typing .dock-panel:has(.dock-value) .dock-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .is-typing .dock-panel:has(.dock-value) .dock-name {
+    display: none;
+  }
+  @media (max-width: 374px) {
+    .is-typing .dock-panel:has(.dock-value) .dock-show {
+      display: none;
+    }
+  }
+  @media (max-height: 380px) {
+    /* Out of sight, but the page keeps its heading for screen readers. */
+    .is-typing app-site-header {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+    .is-typing app-site-header app-preferences {
+      display: none;
+    }
+    .is-typing main {
+      padding-top: 8px;
+    }
+  }
+
+  @media (min-width: 700px) {
+    .dock {
+      padding-top: 14px;
+      padding-bottom: 22px;
+    }
+    .dock-rows {
+      flex-direction: row;
+      align-items: stretch;
+      gap: 20px;
+    }
+    .dock-chips {
+      flex: 1;
+      min-width: 0;
+      /* The text, not the cell, lines up with the arrows. */
+      margin-left: -12px;
+      grid-template-columns: 1fr 0.9fr 1fr 1.15fr;
+    }
+    .dock-chip {
+      height: 56px;
+      align-items: flex-start;
+      padding-inline: 12px;
+    }
+    .dock-chip b {
+      font-size: 16px;
+      line-height: 22px;
+    }
+    .dock-under app-export-bar {
+      display: flex;
+      width: 200px;
+    }
+    .dock-under app-export-bar > button {
+      min-height: 56px;
+    }
+    /* Its message goes under the button, at the right: it can be wider than it. */
+    .dock-under app-export-bar [role='status'] {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      margin: 0;
+      white-space: nowrap;
+    }
+    /* In the middle of the carousel's line, between the arrows and See all. */
+    .dock-look {
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      margin: 0;
+      gap: 12px;
+      transform: translateX(-50%);
+    }
+    /* Over its button. */
+    .dock-panel {
+      right: auto;
+      bottom: calc(100% - 6px);
+      left: var(--left, 0);
+      width: 400px;
+    }
+    .dock-panel.is-style {
+      bottom: calc(100% + 48px);
+    }
+    .is-typing .dock-panel {
+      width: 100%;
+    }
+    .is-typing .dock {
+      padding-bottom: 0;
+    }
+  }
+  @media (min-width: 700px) and (max-width: 767px) {
+    .dock-chip b {
+      font-size: 15px;
+    }
+  }
+  @media (min-width: 768px) and (pointer: fine) {
+    .dock-look :is(.color-dot, .dock-opacity) {
+      height: 36px;
+    }
+  }
+  @media (min-width: 700px) and (max-height: 500px) {
+    app-root:has(.dock) app-site-header {
+      padding-block: 0;
+    }
+    .dock {
+      padding-block: 0;
+    }
+    .dock-chip {
+      height: 46px;
+    }
+    .dock-under app-export-bar {
+      width: 150px;
+    }
+    .dock-under app-export-bar > button {
+      min-height: 48px;
+    }
+    .dock-panel:not(.is-style) {
+      bottom: calc(100% + 4px);
+    }
+    /* No room for it: read aloud only. */
+    .dock-under app-export-bar [role='status'] {
+      clip-path: inset(50%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dock-panel {
+      transition: none;
+    }
   }
 }
 

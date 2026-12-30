@@ -94,11 +94,6 @@ module.exports = {
     require('@tailwindcss/container-queries'),
     // Compact controls only where there is a mouse: on touch screens they keep their 44 px.
     ({ addVariant }) => addVariant('mouse', '@media (min-width: 768px) and (pointer: fine)'),
-    // Artwork beside the controls: desktop, and phones held sideways.
-    ({ addVariant }) =>
-      addVariant('split', [
-        '@media (min-width: 1024px), (min-width: 560px) and (max-height: 500px)',
-      ]),
     // Where the footer shows (not on low desktop windows nor on phones held sideways), and the low
     // phones where it takes less room.
     ({ addVariant }) =>

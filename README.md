@@ -26,7 +26,7 @@ PROOF turns the numbers of a run (distance, time, pace) into a typographic desig
 - **Activity data:** distance (`.` or `,` as decimal separator), and either the time (`mm:ss` or `h:mm:ss`) or the pace (`m:ss`): the other one is worked out. The day can be the weekday or your own text, such as a race name.
 - **Style:** preset colours or any HEX value, and artwork opacity. Day, distance, time and pace can each be hidden.
 - **Export:** a transparent PNG named `proof-YYYY-MM-DD-HHMMSS.png`, downloaded the same way on every device, phones included.
-- **One screen:** the artwork, three tabs (Data, Template, Style) and Export, always in view.
+- **One screen:** the artwork takes it almost whole. Slide it sideways to change its template, or see all twelve at once in a window. Under it, a dock shows the data, the colours and Export at a glance; tap a value to edit or hide it, one at a time. While you type on a phone, only the artwork, the field and the data stay on screen.
 - **Preview:** drawn by the same code as the export, on a dark or light card, whichever contrasts with the artwork.
 - **Light and dark themes** (light by default), and Spanish (the default), English and Catalan.
 - **PWA:** installable (from the footer on phones and tablets, with the steps on iPhone), and works offline after the first visit. The installed app opens with a two-second animation of its own; a tap skips it.
@@ -99,7 +99,7 @@ e2e/                      # end-to-end suite (Puppeteer + installed Chrome)
 ## Quality
 
 - **CI:** every push and pull request runs the Prettier check, the strict type check, the unit tests and a production build ([workflow](.github/workflows/ci.yml)).
-- **End-to-end:** 98 checks in a real Chrome, including a real PNG export, validation, the tabs and templates, persistence, privacy, the landing, the install action, the opening of the installed app, the 404 page, layouts from 320 to 1920 px, accessible names and focus, and a clean console and network. See [`e2e/`](e2e/).
+- **End-to-end:** 118 checks in a real Chrome, including a real PNG export, validation, the template carousel and window, the editing panel and the phone keyboard, persistence, privacy, the landing, the install action, the opening of the installed app, the 404 page, layouts from 320 to 1920 px, accessible names and focus, and a clean console and network. See [`e2e/`](e2e/).
 - **Security:** a strict Content Security Policy limited to the app's own origin, HSTS, COOP and the usual hardening headers in [`public/_headers`](public/_headers). No runtime dependencies beyond Angular.
 - **Dependencies:** Dependabot opens grouped monthly updates.
 

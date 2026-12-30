@@ -5,6 +5,7 @@ import {
   formatDistance,
   formatDuration,
   localizeDistance,
+  maskDistance,
   maskTime,
   paceSeconds,
   parseDistance,
@@ -14,6 +15,21 @@ import {
 } from './activity';
 
 describe('activity', () => {
+  it('adds the decimal separator to a distance typed as digits', () => {
+    const typed = ['', '5', '10', '525', '1050', '10050', '42195', '210975'];
+    expect(typed.map((text) => maskDistance(text, 'es'))).toEqual([
+      '',
+      '5',
+      '10',
+      '5,25',
+      '10,50',
+      '100,50',
+      '42,195',
+      '21,0975',
+    ]);
+    expect(maskDistance('1050', 'en')).toBe('10.50');
+  });
+
   it('computes the handoff example: 10 km in 51:43 is 5:10/km', () => {
     expect(formatDuration(paceSeconds(parseDistance('10')!, parseTime('51:43')!))).toBe('5:10');
   });

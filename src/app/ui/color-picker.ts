@@ -243,6 +243,8 @@ export class ColorPicker {
   }
 
   protected onHexBlur(): void {
+    // Left as it was: nothing has been chosen.
+    if (this.hexText() === this.store.customColor()) return;
     const ok = this.store.setCustomColor(this.hexText());
     this.hexInvalid.set(!ok);
     if (ok) this.hexText.set(this.store.customColor());

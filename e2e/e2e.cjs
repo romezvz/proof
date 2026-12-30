@@ -52,25 +52,45 @@ function defaultChrome() {
     return res;
   };
   const text = (sel) => page.$eval(sel, (e) => e.textContent.replace(/\s+/g, ' ').trim());
-  const setInput = async (sel, value) => {
-    await page.$eval(sel, (e) => (e.value = ''));
-    await page.type(sel, value);
+  /** Opens the panel of a piece of data (or the opacity), unless it is open. */
+  const open = async (id) => {
+    await page.$eval(`[data-panel="${id}"]`, (b) => b.getAttribute('aria-expanded') === 'true' || b.click());
+    await sleep(60);
+  };
+  const panel = async () => !!(await page.$('#editor-panel'));
+  const closePanel = async () => {
+    if (await panel()) await page.keyboard.press('Escape');
+    await sleep(60);
+  };
+  /** A value as its button shows it, without the unit. */
+  const value = (id) => page.$eval(`[data-panel="${id}"] b`, (b) => b.textContent.trim().replace(/ (km|\/km)$/, ''));
+  const setInput = async (id, text) => {
+    await open(id);
+    await page.$eval(`#${id}-field`, (e) => (e.value = ''));
+    await page.type(`#${id}-field`, text);
     await sleep(150);
   };
-  const described = () => page.$eval('main canvas', (c) => c.getAttribute('aria-label'));
+  const described = () => page.$eval('.carousel-slide.is-current canvas', (c) => c.getAttribute('aria-label'));
   const canvasInk = () =>
-    page.$eval('app-artwork-canvas canvas', (c) => {
+    page.$eval('.carousel-slide.is-current canvas', (c) => {
       const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
       let ink = 0, h = 0;
       for (let i = 3; i < d.length; i += 40) if (d[i] > 0) { ink++; h = (h * 31 + d[i - 3] + i) | 0; }
       return { ink, h };
     });
-  const pace = () => page.$eval('#pace-field', (e) => e.value);
+  const pace = () => value('pace');
 
-  const tab = async (id) => {
-    await page.click('#tab-' + id);
+  const seeAll = 'app-template-carousel button[aria-haspopup="dialog"]';
+  const closeGallery = () => page.$eval('app-template-gallery dialog[open] button:not([data-template])', (b) => b.click());
+  const choose = async (id) => {
+    await closePanel();
+    await page.click(seeAll);
+    await page.waitForSelector('dialog[open] [data-template]');
+    await page.$eval(`dialog[open] [data-template="${id}"]`, (b) => b.click());
+    await closeGallery();
     await sleep(300);
   };
+  const current = () => page.$eval('.carousel-slide.is-current', (e) => e.dataset.slide);
 
   await page.setViewport({ width: 390, height: 844 });
 
@@ -86,32 +106,33 @@ function defaultChrome() {
 
   // 2. Inputs and validation
   check('default pace 5:30', (await pace()) === '5:30', await pace());
-  await setInput('input[inputmode="decimal"]', '21.1');
-  await setInput('input[inputmode="numeric"]', '1:45:30');
+  await setInput('distance', '21.1');
+  await setInput('time', '1:45:30');
   check('pace recalculates (21.1 km in 1:45:30 → 5:00)', (await pace()) === '5:00', await pace());
   const ink1 = await canvasInk();
   check('artwork redraws on edit', ink1.h !== ink0.h);
-  await setInput('input[inputmode="numeric"]', '99:99:99x');
-  await page.$eval('input[inputmode="numeric"]', (e) => e.blur());
+  await setInput('time', '99:99:99x');
+  await page.$eval('#time-field', (e) => e.blur());
   await sleep(200);
   check('invalid time shows an error', (await page.$('#time-error')) !== null);
-  check('invalid field has aria-invalid', (await page.$eval('input[inputmode="numeric"]', (e) => e.getAttribute('aria-invalid'))) === 'true');
+  check('invalid field has aria-invalid', (await page.$eval('#time-field', (e) => e.getAttribute('aria-invalid'))) === 'true');
   check('export disabled while invalid', await page.$eval('app-export-bar > button', (b) => b.disabled));
-  await setInput('input[inputmode="numeric"]', '55:00');
-  await setInput('input[inputmode="decimal"]', '10');
+  await setInput('time', '55:00');
   check('error clears when fixed', (await page.$('#time-error')) === null);
+  await setInput('distance', '10');
 
   // What people type: official distances, digits alone, half-typed values
-  const time = 'input[inputmode="numeric"]';
-  const value = (sel) => page.$eval(sel, (e) => e.value);
-  const retype = async (sel, keys) => {
+  const time = 'time';
+  const retype = async (id, keys) => {
+    await open(id);
+    const sel = `#${id}-field`;
     await page.focus(sel);
     await page.$eval(sel, (e) => e.select());
     await page.keyboard.press('Backspace');
     await page.keyboard.type(keys);
     await sleep(100);
   };
-  await retype('input[inputmode="decimal"]', '42.195');
+  await retype('distance', '42.195');
   await retype(time, '35959');
   check('marathon distance and digits alone are valid', (await value(time)) === '3:59:59' && (await described()).includes('42.20 KM') && (await described()).includes('3:59:59'), await described());
   await retype(time, '120:00');
@@ -119,14 +140,15 @@ function defaultChrome() {
   await retype(time, '5500');
   await page.keyboard.press('Home');
   await page.keyboard.type('1');
+  await sleep(100);
   check('a digit added at the start moves the colons', (await value(time)) === '1:55:00', await value(time));
   await retype(time, '5');
   check('a half-typed time keeps the last one on the artwork', (await described()).includes('TIME') && (await page.$('#time-error')) === null && (await page.$eval('app-export-bar > button', (b) => b.disabled)));
   await retype(time, '5500');
-  await retype('input[inputmode="decimal"]', '10');
+  await retype('distance', '10');
 
   // Distance and pace give the time; distance and time give the pace; the last one typed stays.
-  const [km, rate] = ['#distance-field', '#pace-field'];
+  const [km, rate] = ['distance', 'pace'];
   await retype(rate, '500');
   check('a typed pace sets the time', (await value(rate)) === '5:00' && (await value(time)) === '50:00' && (await described()).includes('50:00') && (await described()).includes('5:00'), await described());
   await retype(km, '21.0975');
@@ -137,30 +159,84 @@ function defaultChrome() {
   check('with the time given, a new distance changes the pace', (await value(time)) === '1:40:00' && (await value(rate)) === '10:00', (await value(time)) + ' ' + (await value(rate)));
   await retype(rate, '5');
   const half = (await described()).includes('1:40:00') || (await described()).includes('TIME');
-  await page.$eval(rate, (e) => e.blur());
+  await page.$eval('#pace-field', (e) => e.blur());
   await sleep(150);
   check('a wrong pace shows its error and blocks the export', half && (await page.$('#pace-error')) !== null && (await page.$eval('app-export-bar > button', (b) => b.disabled)));
   await retype(time, '5500');
   check('typing the time instead clears it', (await page.$('#pace-error')) === null && (await value(rate)) === '5:30' && (await page.$eval('app-export-bar > button', (b) => !b.disabled)));
 
+  // One panel at a time, with the same rules as the windows.
+  await closePanel();
+  await open('distance');
+  const chosen = await page.$eval('#distance-field', (e) => e === document.activeElement && e.selectionEnd - e.selectionStart === e.value.length);
+  await page.keyboard.type('12.5');
+  await page.keyboard.press('Enter');
+  await sleep(100);
+  const next = await page.evaluate(() => document.activeElement.id === 'time-field' && document.querySelectorAll('.dock-panel').length === 1);
+  await page.keyboard.type('4');
+  await sleep(100);
+  const lasting = (await described()).includes('TIME');
+  await page.keyboard.type('830');
+  await page.keyboard.press('Enter');
+  await sleep(150);
+  check('Enter goes from the distance to the time and then closes', chosen && next && !(await panel()) && (await value(km)) === '12.50' && (await value(time)) === '48:30' && (await page.evaluate(() => document.activeElement.dataset.panel)) === 'time', (await value(km)) + ' ' + (await value(time)));
+  check('moving to the next value keeps the last one on the artwork while it is typed', lasting);
+  const closes = [];
+  for (const way of [() => page.keyboard.press('Escape'), () => page.click('#editor-panel button:not([role])'), () => page.mouse.click(195, 200), () => page.click('[data-panel="pace"]')]) {
+    await open('pace');
+    const was = await panel();
+    await way();
+    await sleep(150);
+    closes.push(was && !(await panel()));
+  }
+  check('Escape, its button, a press outside or its own data close the panel', closes.every(Boolean), closes.join());
+  // The mask: colons and decimals in sight from the start.
+  const shownValue = () => page.$eval('.dock-mask', (m) => m.firstElementChild.textContent + m.querySelector('input').value + '|' + [...m.querySelector('.dock-rest').childNodes].slice(1).map((n) => n.textContent).join('').trim());
+  const masks = [];
+  const keys = async (id, list) => {
+    await open(id);
+    await page.$eval(`#${id}-field`, (f) => f.select());
+    await page.keyboard.press('Backspace');
+    await sleep(60);
+    masks.push(await shownValue());
+    for (const key of list) {
+      await page.keyboard.press(key);
+      await sleep(60);
+      masks.push(await shownValue());
+    }
+  };
+  await keys('time', ['5', '5', '3', '0']);
+  await keys('time', ['1', '4', '5', '3', '0']);
+  await keys('pace', ['5', '3', '0']);
+  check('time and pace show their colons from the first digit', masks.join(' ') === '00:00|min 00:05|min 00:55|min 05:53|min 55:30|min 00:00|min 00:01|min 00:14|min 01:45|min 14:53|min 1:45:30|h 0:00|min/km 0:05|min/km 0:53|min/km 5:30|min/km', masks.join(' '));
+  masks.length = 0;
+  await keys('distance', ['1', '0', '5', '0', 'Backspace', '5']);
+  await keys('distance', ['4', '2', '1', '9', '5']);
+  await keys('distance', ['1', '0', '0', '.']);
+  check('the distance gets its decimals, and a point typed by hand rules', masks.join(' ') === '|0.00 km 1|.00 km 10|.00 km 1.05|km 10.50|km 10.5|0 km 10.55|km |0.00 km 4|.00 km 42|.00 km 4.21|km 42.19|km 42.195|km |0.00 km 1|.00 km 10|.00 km 1.00|km 100.|00 km', masks.join(' '));
+  await retype(time, '9999');
+  await closePanel();
+  check('a wrong value left behind stays marked, and blocks the export', (await page.$eval('[data-panel="time"]', (b) => b.classList.contains('is-wrong'))) && (await page.$eval('app-export-bar > button', (b) => b.disabled)));
+  await retype(time, '5500');
+  await retype(km, '10');
+
   // 3. The day
-  await page.select('#editor-panel select', '7');
-  await sleep(200);
+  await open('weekday');
   const custom = await page.$('#editor-panel input[maxlength]');
-  check('custom day field appears', !!custom);
+  check('the day offers the week, from Monday, and an own text', !!custom && (await page.$$eval('#editor-panel [aria-pressed]', (b) => b.map((x) => x.querySelector('.sr-only').textContent).join())) === 'Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday');
   if (custom) {
     await custom.type('Race day');
     await sleep(200);
     check('custom day reaches the artwork', (await described()).toUpperCase().includes('RACE DAY'));
   }
   // A short text fills its line in every template where the day is a headline.
-  await setInput('#editor-panel input[maxlength]', 'Rove');
+  await page.$eval('#editor-panel input[maxlength]', (e) => (e.value = ''));
+  await page.type('#editor-panel input[maxlength]', 'Rove');
+  await sleep(150);
   const narrow = [];
   for (const id of ['01-swiss-wide', 'o1-day-block', 'headline-pace']) {
-    await tab('template');
-    await page.click(`[data-template="${id}"]`);
-    await sleep(200);
-    const share = await page.$eval('main canvas', (c) => {
+    await choose(id);
+    const share = await page.$eval('.carousel-slide.is-current canvas', (c) => {
       const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
       const rows = [];
       for (let y = 0; y < c.height; y++) {
@@ -173,16 +249,27 @@ function defaultChrome() {
     });
     if (!(share > 0.97)) narrow.push(id + ' ' + share.toFixed(2));
   }
-  await tab('data');
   check('a short own text fills its line', narrow.length === 0, narrow.join(', '));
-  check('no elevation among the data', !/elev/i.test(await text('#editor-panel')) && (await page.$$('#editor-panel input')).length === 4);
-  check('own text goes in its own field, under the day', await page.evaluate(() => document.querySelector('#editor-panel input[maxlength]').getBoundingClientRect().top >= document.querySelector('#editor-panel select').getBoundingClientRect().bottom));
-  await page.select('#editor-panel select', '3');
+  check('no elevation among the data', (await page.$$eval('.dock-chip', (b) => b.map((x) => x.dataset.panel).join())) === 'distance,time,pace,weekday');
+  await open('weekday');
+  check('own text goes in its own field, under the days', (await value('weekday')) === 'Rove' && (await page.evaluate(() => document.querySelector('#editor-panel input[maxlength]').getBoundingClientRect().top >= document.querySelector('#editor-panel [aria-pressed]').getBoundingClientRect().bottom)));
+  await page.click('#editor-panel [title="Wednesday"]');
   await sleep(200);
-  check('a weekday takes the own text away', (await described()).includes('WEDNESDAY') && !(await page.$('#editor-panel input[maxlength]')));
+  check('a weekday takes the own text away, and the panel stays', (await described()).includes('WEDNESDAY') && (await panel()) && (await value('weekday')) === 'Wednesday');
   const chip = '[role="switch"][data-metric="weekday"]';
   const chipOn = () => page.$eval(chip, (e) => e.getAttribute('aria-checked') === 'true');
-  check('4 rows can be shown or hidden', (await page.$$('[role="switch"]')).length === 4);
+  const METRICS = ['distance', 'time', 'pace', 'weekday'];
+  const flip = async (id) => {
+    await open(id);
+    await page.$eval(`[data-metric="${id}"]`, (b) => b.click());
+    await sleep(60);
+  };
+  const switches = [];
+  for (const id of METRICS) {
+    await open(id);
+    switches.push(await page.$$eval('[role="switch"]', (b) => b.map((x) => x.dataset.metric).join()));
+  }
+  check('4 rows can be shown or hidden', switches.join() === METRICS.join(), switches.join());
   const shown = await described();
   await page.click(chip);
   await sleep(200);
@@ -190,10 +277,10 @@ function defaultChrome() {
   await page.click(chip);
   await sleep(200);
   check('showing it brings it back', (await chipOn()) && (await described()) === shown);
-  for (const b of await page.$$('[role="switch"]')) await b.click();
+  for (const id of METRICS) await flip(id);
   await sleep(200);
   check('nothing shown: export blocked with a note', (await page.$eval('app-export-bar > button', (b) => b.disabled)) && /at least one/.test(await text('app-export-bar [role="status"]')), await text('app-export-bar [role="status"]'));
-  for (const b of await page.$$('[role="switch"]')) await b.click();
+  for (const id of METRICS) await flip(id);
   await sleep(200);
 
   // The landing opens with the very artwork the editor opens with, and phones show templates in threes.
@@ -211,80 +298,140 @@ function defaultChrome() {
       });
     };
     const landing = await opening('/', '.landing-tile.is-current canvas');
-    const editor = await opening('/create', 'main section canvas');
+    const editor = await opening('/create', '.carousel-slide.is-current canvas');
     check('landing and editor open on the same artwork', landing === editor, landing + ' | ' + editor);
-    const cardHeight = () => phone.$eval('main section', (s) => Math.round(s.getBoundingClientRect().height));
+    const cardHeight = () => phone.$eval('.carousel', (s) => Math.round(s.getBoundingClientRect().height));
     const plain = await cardHeight();
-    await phone.select('#editor-panel select', '7');
+    await phone.tap('[data-panel="weekday"]');
     await sleep(300);
-    check('phones: the own text field does not shrink the artwork', (await cardHeight()) === plain, plain + ' ' + (await cardHeight()));
-    await phone.click('#tab-template');
+    check('phones: opening a panel does not move the artwork', (await cardHeight()) === plain, plain + ' ' + (await cardHeight()));
+    const peek = await phone.$$eval('.carousel-slide', (all) => all.map((e) => e.getBoundingClientRect()).filter((r) => r.right > 8 && r.left < innerWidth - 8).length);
+    check('phones: a neighbour shows at each side of the artwork', peek === 3 && (await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth)), String(peek));
+    // The keyboard: only the artwork, the field and the data stay, all in sight.
+    await phone.tap('[data-panel="time"]');
+    await phone.setViewport({ width: 390, height: 508, isMobile: true, hasTouch: true });
     await sleep(400);
-    const rows = await phone.$$eval('[data-template]', (all) => all.map((b) => Math.round(b.getBoundingClientRect().top)));
-    check('phones: templates in rows of three, scrolled up and down', new Set(rows.slice(0, 3)).size === 1 && rows[3] > rows[0] && (await phone.$eval('#editor-panel', (p) => p.scrollHeight > p.clientHeight && p.scrollWidth <= p.clientWidth)));
+    const level = await phone.evaluate(() => {
+      const r = document.createRange();
+      r.selectNodeContents(document.querySelector('.dock-rest').lastChild.previousSibling);
+      const rest = r.getBoundingClientRect();
+      const input = document.querySelector('.dock-value').getBoundingClientRect();
+      return Math.abs(rest.top + rest.height / 2 - (input.top + input.height / 2));
+    });
+    check('the mask and what is typed are on the same line', level < 1, level.toFixed(1));
+    const typing = await phone.evaluate(() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect();
+      const [art, field, data] = [box('.carousel-slide.is-current'), box('#editor-panel'), box('.dock-chips')];
+      return { ok: document.activeElement.id === 'time-field' && art.height > 200 && art.top >= 0 && art.bottom <= field.top && field.bottom <= data.top && data.bottom <= innerHeight && !document.querySelector('app-export-bar').offsetParent, art: Math.round(art.height) };
+    });
+    await phone.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+    await sleep(400);
+    await phone.tap('#editor-panel button:not([role])');
+    await sleep(200);
+    check('phones: with the keyboard up, the artwork, the field and the data are in sight', typing.ok && (await cardHeight()) === plain && (await phone.evaluate(() => !!document.querySelector('app-export-bar').offsetParent)), JSON.stringify(typing));
+    // A real finger: sideways changes the template, and a short pull lets it go back.
+    const touch = await phone.createCDPSession();
+    const swipe = async (from, to) => {
+      const y = 200;
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: from, y }] });
+      for (let i = 1; i <= 6; i++) {
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from + ((to - from) * i) / 6, y }] });
+        await sleep(40);
+      }
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await sleep(500);
+      return phone.$eval('.carousel-slide.is-current', (e) => e.dataset.slide);
+    };
+    const first = await phone.$eval('.carousel-slide.is-current', (e) => e.dataset.slide);
+    const second = await swipe(280, 120);
+    const still = await swipe(200, 185);
+    const back = await swipe(120, 280);
+    check('phones: a swipe on the artwork changes the template', second !== first && still === second && back === first, [first, second, still, back].join(' '));
     await phone.browserContext().close();
   }
 
-  // 4. Tabs and templates
-  check('3 tabs, one selected', (await page.$$('[role="tab"]')).length === 3 && (await page.$$('[role="tab"][aria-selected="true"]')).length === 1);
-  await page.focus('#tab-data');
-  await page.keyboard.press('ArrowRight');
+  // 4. Templates
+  await closePanel();
+  check('no tabs: data, colours and Export in sight at once', (await page.$$('[role="tab"]')).length === 0 && (await page.$$eval('.dock-chip, .color-dot, .dock-opacity, app-export-bar > button', (all) => all.length === 11 && all.every((e) => { const r = e.getBoundingClientRect(); return r.height >= 36 && r.top >= 0 && r.bottom <= innerHeight; }))));
+  await page.click(seeAll);
+  await sleep(500);
+  const ids = await page.$$eval('dialog[open] [data-template]', (b) => b.map((x) => x.dataset.template));
+  check('12 templates', ids.length === 12, String(ids.length));
+  check('no template names on screen, only for screen readers', await page.$$eval('dialog[open] [data-template]', (b) => b.every((x) => !x.textContent.trim() && x.getAttribute('aria-label'))));
+  check('the window opens on the current template', await page.$eval('dialog[open] [aria-pressed="true"]', (b, id) => b === document.activeElement && b.dataset.template === id, await current()));
+  await page.keyboard.press('Escape');
   await sleep(300);
-  check('arrow keys change tab and keep focus', await page.$eval('#tab-template', (t) => t.getAttribute('aria-selected') === 'true' && t === document.activeElement));
-  const tplCount = await page.$$eval('[data-template]', (b) => b.length);
-  check('12 templates', tplCount === 12, `${tplCount}`);
-  check('current template marked', (await page.$$('[data-template][aria-pressed="true"]')).length === 1);
-  const cardBox = () => page.$eval('main > section', (e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); });
+  check('Escape closes it and focus goes back', !(await page.$('dialog[open]')) && (await page.$eval(seeAll, (b) => b === document.activeElement)));
+  await page.click(seeAll);
+  await sleep(400);
+  const kept = [];
+  for (const id of [ids[4], ids[9], ids[0]]) {
+    await page.click(`dialog[open] [data-template="${id}"]`);
+    await sleep(150);
+    kept.push(!!(await page.$('dialog[open]')) && (await current()) === id && (await page.$eval('dialog[open] [aria-pressed="true"]', (b) => b.dataset.template)) === id);
+  }
+  check('choosing keeps the window open, to try several', kept.every(Boolean), kept.join());
+  await page.mouse.click(195, 40);
+  await sleep(300);
+  const outside = !(await page.$('dialog[open]')) && (await current()) === ids[0];
+  await page.click(seeAll);
+  await sleep(400);
+  await page.click('app-template-gallery dialog[open] button:not([data-template])');
+  await sleep(300);
+  check('a click outside, or its button, closes the window', outside && !(await page.$('dialog[open]')));
+  const cardBox = () => page.$eval('.carousel-slide.is-current', (e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); });
   const before = (await canvasInk()).h;
   // Every control offered with a template changes what that template draws.
   const idle = [];
-  for (const id of await page.$$eval('[data-template]', (b) => b.map((x) => x.dataset.template))) {
-    await page.$eval(`[data-template="${id}"]`, (b) => b.click());
-    await tab('data');
+  for (const id of ids) {
+    await choose(id);
     const full = (await canvasInk()).h;
-    for (const metric of await page.$$eval('[data-metric]', (b) => b.map((x) => x.dataset.metric))) {
-      const flip = () => page.$eval(`[data-metric="${metric}"]`, (b) => b.click());
-      await flip();
-      await sleep(60);
+    for (const metric of await page.$$eval('.dock-chip:not(:disabled)', (b) => b.map((x) => x.dataset.panel))) {
+      await flip(metric);
       if ((await canvasInk()).h === full) idle.push(`${id} ${metric}`);
-      await flip();
+      await flip(metric);
     }
-    await tab('template');
   }
   check('no template offers data it does not draw', idle.length === 0, idle.join(', '));
-  await page.click('[data-template]:nth-of-type(1)');
-  await page.click('[data-template]:nth-of-type(2)');
-  await sleep(300);
-  check('choosing changes the artwork', (await canvasInk()).h !== before && (await page.$eval('[data-template]:nth-of-type(2)', (b) => b.getAttribute('aria-pressed'))) === 'true');
+  await choose(ids[0]);
+  await sleep(500);
   const boxes = [await cardBox()];
-  await tab('style');
+  const firstInk = (await canvasInk()).h;
+  const arrows = await page.$$('.carousel-arrow');
+  await arrows[1].click();
+  await sleep(600);
   boxes.push(await cardBox());
-  await tab('data');
+  check('the next arrow changes the artwork', (await current()) === ids[1] && (await canvasInk()).h !== firstInk);
+  await arrows[0].click();
+  await sleep(200);
+  await arrows[0].click();
+  await sleep(600);
   boxes.push(await cardBox());
-  await tab('template');
-  await page.$eval('[data-template]:last-of-type', (b) => b.click());
-  await tab('style');
-  await tab('template');
-  check('the artwork stays put between tabs', new Set(boxes).size === 1, boxes.join(' '));
-  const inPanel = (selector) => page.$$eval(selector, (all) => { const p = document.querySelector('#editor-panel').getBoundingClientRect(); return all.every((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= p.top - 1 && r.bottom <= p.bottom + 1; }); });
-  check('the panel opens on the current template', await inPanel('[data-template][aria-pressed="true"]'));
-  const before12 = page.viewport();
-  const cutAt = [];
-  for (const [width, height] of [[768, 1024], [1366, 650], [1440, 900]]) {
-    await page.setViewport({ width, height });
-    await sleep(300);
-    if (!(await inPanel('[data-template]'))) cutAt.push(width + 'x' + height);
-  }
-  check('from 768 px, the 12 templates are on screen at once', cutAt.length === 0, cutAt.join(' '));
-  await page.setViewport(before12);
-  await sleep(300);
+  check('the row has no ends: before the first comes the last', (await current()) === ids[11], await current());
+  await choose(ids[6]);
+  boxes.push(await cardBox());
+  check('a template chosen in the window comes to the middle', (await current()) === ids[6] && !(await page.$('dialog[open]')));
+  check('the artwork stays put when the template changes', new Set(boxes).size === 1, boxes.join(' '));
+  // With a mouse: dragging, and a click on the neighbour that shows.
+  await page.mouse.move(280, 200);
+  await page.mouse.down();
+  await page.mouse.move(100, 200, { steps: 8 });
+  await page.mouse.up();
+  await sleep(600);
+  const draggedTo = await current();
+  await page.mouse.click(382, 200);
+  await sleep(600);
+  check('dragging and clicking a neighbour change the template', draggedTo === ids[7] && (await current()) === ids[8], draggedTo + ' ' + (await current()));
+  await page.mouse.wheel({ deltaX: 60 });
+  await sleep(600);
+  check('a sideways trackpad swipe changes the template', (await current()) === ids[9], await current());
+  await choose(ids[1]);
 
   // 5. Style: presets, custom colour, opacity
-  await tab('style');
-  const card = () => page.$eval('main > section', (e) => getComputedStyle(e).backgroundColor);
+  const card = () => page.$eval('.carousel-slide.is-current', (e) => getComputedStyle(e).backgroundColor);
   const darkCard = await card();
-  const radios = await page.$$('[role="radiogroup"] [role="radio"]');
-  check('5 colour choices', radios.length === 5);
+  let radios = await page.$$('[role="radiogroup"] [role="radio"]');
+  check('4 colours, and a button of its own to choose another', radios.length === 4 && (await page.$eval('.dock-tone', (b) => b.getAttribute('aria-label'))) === 'Custom color' && (await text('.dock-opacity')) === '100%');
   await radios[2].click();
   await sleep(200);
   check('preset selects', (await radios[2].evaluate((r) => r.getAttribute('aria-checked'))) === 'true');
@@ -292,31 +439,69 @@ function defaultChrome() {
   await page.keyboard.press('ArrowRight');
   await sleep(200);
   check('arrow keys move between colours', await radios[3].evaluate((r) => r.getAttribute('aria-checked') === 'true' && r === document.activeElement));
-  await radios[4].click();
+  const anyColour = '.dock-tone';
+  const wheel = () => page.$eval('.color-any', (e) => getComputedStyle(e).backgroundImage);
+  const wheelBefore = await wheel();
+  await page.click(anyColour);
   await sleep(300);
-  check('custom colour opens the picker', (await page.$('#custom-picker-panel')) !== null);
+  const startsFrom = await page.$eval('input[maxlength="7"]', (e) => e.value);
+  await page.keyboard.press('Escape');
+  await sleep(200);
+  check('the picker starts from the current colour, and closing it changes nothing', startsFrom === '#171717' && (await page.$$('app-color-row .color-dot')).length === 4 && (await radios[3].evaluate((r) => r.getAttribute('aria-checked'))) === 'true', startsFrom);
+  await page.click(anyColour);
+  await sleep(300);
+  check('custom colour opens the picker', (await page.$('app-color-dialog dialog[open] #custom-picker-panel')) !== null);
+  const pickerShown = async () => !!(await page.$('app-color-dialog dialog[open]'));
+  const areaBox = await page.$eval('#custom-picker-panel [role="slider"]', (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+  const artBottom = await page.$eval('.carousel-slide.is-current', (e) => e.getBoundingClientRect().bottom);
+  check('the picker leaves the whole artwork in view', await page.$eval('app-color-dialog dialog', (d, y) => d.getBoundingClientRect().top >= y && d.getBoundingClientRect().bottom <= innerHeight + 1, artBottom));
+  await page.mouse.click(areaBox.x + areaBox.w * 0.8, areaBox.y + areaBox.h * 0.3);
+  await sleep(150);
+  const picked = await pickerShown();
+  await page.mouse.move(areaBox.x + areaBox.w / 2, areaBox.y + areaBox.h / 2);
+  await page.mouse.down();
+  await page.mouse.move(areaBox.x + areaBox.w / 2, 60, { steps: 5 });
+  await page.mouse.up();
+  await sleep(150);
+  check('choosing a colour keeps the picker open, even if the drag ends outside', picked && (await pickerShown()));
   const hex = await page.$('input[maxlength="7"]');
   if (hex) {
     await hex.evaluate((e) => e.select());
     await hex.type('#E05A2B');
     await page.keyboard.press('Enter');
     await sleep(300);
-    const red = await page.$eval('app-artwork-canvas canvas', (c) => {
+    const red = await page.$eval('.carousel-slide.is-current canvas', (c) => {
       const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
       for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0 && d[i] > d[i + 1] + 80) return true;
       return false;
     });
     check('custom HEX colours the artwork', red);
   }
+  await page.mouse.click(195, 40);
+  await sleep(300);
+  const pickerGone = !(await pickerShown());
+  radios = await page.$$('[role="radiogroup"] [role="radio"]');
+  await radios[0].click();
+  await radios[4].click();
+  await sleep(150);
+  check('the chosen colour has its own circle, and the button stays as it was', radios.length === 5 && !(await pickerShown()) && (await radios[4].evaluate((r) => r.getAttribute('aria-checked') === 'true' && getComputedStyle(r.firstElementChild).backgroundColor)) === 'rgb(224, 90, 43)' && (await wheel()) === wheelBefore);
+  await page.click(anyColour);
+  await sleep(300);
+  const keptHex = await page.$eval('input[maxlength="7"]', (e) => e.value);
+  await page.click('app-color-dialog dialog[open] button');
+  await sleep(300);
+  check('a click outside, or its button, closes the picker and keeps the colour', pickerGone && !(await pickerShown()) && keptHex === '#E05A2B' && (await radios[4].evaluate((r) => r.getAttribute('aria-checked') === 'true')) && (await page.$eval(anyColour, (b) => b === document.activeElement)), keptHex);
   const range = '#opacity-slider';
+  await open('opacity');
   await page.$eval(range, (r) => { r.value = '0'; r.dispatchEvent(new Event('input', { bubbles: true })); });
   await sleep(200);
   check('opacity 0 blocks export with a note', /transparent/.test(await text('app-export-bar [role="status"]')) && (await page.$eval('app-export-bar > button', (b) => b.disabled)));
   await page.$eval(range, (r) => { r.value = '100'; r.dispatchEvent(new Event('input', { bubbles: true })); });
+  await closePanel();
   await sleep(200);
 
   // 6. One screen
-  check('nothing opens over the editor', (await page.$$('main [aria-haspopup]')).length === 0);
+  check('only the templates and the colour open a window', (await page.$$eval('main [aria-haspopup="dialog"]', (all) => all.map((b) => b.getAttribute('aria-label') || b.textContent.trim()))).join() === 'See all,Custom color');
   check('the hint says what is exported', (await text('app-export-bar [role="status"]')) === 'Transparent PNG · 1080 × 1080');
 
   // 7. Export a real PNG
@@ -348,9 +533,7 @@ function defaultChrome() {
   await page.evaluate(() => [...document.querySelectorAll('app-site-header button')].find((b) => /oscuro|dark|fosc/i.test(b.getAttribute('aria-label') || '')).click());
   await sleep(200);
   check('theme toggles to dark', await page.$eval('html', (h) => h.classList.contains('dark')));
-  await page.click('#tab-data');
-  await sleep(200);
-  await setInput('#editor-panel input[inputmode="decimal"]', '12,5');
+  await setInput('distance', '12,5');
   const designed = await described();
   await page.reload({ waitUntil: 'networkidle0' });
   await sleep(300);
@@ -384,6 +567,39 @@ function defaultChrome() {
     }
   }
   check('no horizontal scroll 320–1920', overflow.length === 0, overflow.join(' '));
+  // The editor fits whole: nothing outside the screen, over something else or cut short.
+  const tight = [];
+  for (const lang of ['en', 'es', 'ca']) {
+    await page.evaluate((l) => localStorage.setItem('proof-lang', l), lang);
+    await go();
+    for (const [width, height] of [[1920, 1063], [1440, 900], [1280, 720], [1024, 700], [820, 1180], [768, 1024], [700, 900], [844, 390], [390, 844], [360, 640], [320, 568]]) {
+      await page.setViewport({ width, height });
+      await sleep(200);
+      // With the custom colour chosen: one more circle.
+      if (!(await page.$('app-color-row .color-dot:nth-child(5)'))) {
+        await page.click('.dock-tone');
+        await page.waitForSelector('input[maxlength="7"]');
+        await page.$eval('input[maxlength="7"]', (e) => { e.value = '#E05A2B'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+        await page.keyboard.press('Escape');
+        await sleep(150);
+      }
+      const bad = await page.evaluate(() => {
+        const box = (e) => e.getBoundingClientRect();
+        const found = [...document.querySelectorAll('.dock-chip > :is(small, b)')].filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent.trim());
+        const all = [...document.querySelectorAll('.dock-chip, .color-dot, .dock-opacity, app-export-bar > button, .carousel-bar button')];
+        if (all.some((e) => box(e).left < 0 || box(e).right > innerWidth || box(e).bottom > innerHeight)) found.push('off screen');
+        if (all.some((a, i) => all.slice(i + 1).some((b) => box(a).right - box(b).left > 0.5 && box(b).right - box(a).left > 0.5 && box(a).bottom - box(b).top > 0.5 && box(b).bottom - box(a).top > 0.5))) found.push('overlap');
+        const note = document.querySelector('app-export-bar [role="status"]');
+        const button = box(document.querySelector('app-export-bar > button'));
+        if (getComputedStyle(note).clipPath === 'none' && ((box(note).bottom > button.top && box(note).top < button.bottom) || box(note).height > 20 || box(note).bottom > innerHeight)) found.push('note');
+        if (box(document.querySelector('.carousel-slide.is-current')).height < 170) found.push('small artwork');
+        return found;
+      });
+      tight.push(...bad.map((b) => `${lang} ${width}×${height}: ${b}`));
+    }
+  }
+  await page.evaluate(() => localStorage.setItem('proof-lang', 'en'));
+  check('the editor fits whole in every language and size', tight.length === 0, tight.join(', '));
   await page.setViewport({ width: 390, height: 844 });
   await go();
   const unnamed = await page.$$eval('button, input, select, a[href]', (els) =>
