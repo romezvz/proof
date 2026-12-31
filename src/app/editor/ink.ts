@@ -3,7 +3,7 @@
 export type Ctx = CanvasRenderingContext2D;
 
 export interface Face {
-  family: 'Anybody Wide' | 'Anybody Text' | 'Instrument Serif' | 'Reenie Beanie';
+  family: 'Anybody Wide' | 'Anybody Text' | 'Anybody Heavy' | 'Instrument Serif' | 'Reenie Beanie';
   weight: 400 | 600 | 700 | 800 | 900;
   italic?: boolean;
 }
@@ -12,6 +12,8 @@ export interface Face {
 export const W7: Face = { family: 'Anybody Wide', weight: 700 };
 /** Display text (40 px cap height and up). */
 export const W9: Face = { family: 'Anybody Wide', weight: 900 };
+/** Main figure of the newest templates: as black as the display at width 100, so it fits larger. */
+export const H9: Face = { family: 'Anybody Heavy', weight: 900 };
 /** Small text of the Originals: Anybody at width 125, less extended than the display. */
 export const T8: Face = { family: 'Anybody Text', weight: 800 };
 
@@ -105,16 +107,19 @@ export class Ink {
     return new Ink(this.glyphs, this.font, this.k * k, this.cap, this.depth);
   }
 
-  /** Ink starts at `x`. With `outline`, only the contour, that many px thick. */
+  /** Ink starts at `x`. With `outline`, only the contour, that many px thick, around it. */
   draw(ctx: Ctx, x: number, baseline: number, outline = 0): void {
     ctx.font = this.font;
     ctx.save();
     ctx.translate(x - this.glyphs.left * this.k, baseline);
     ctx.scale(this.k, this.k);
     if (outline) {
-      ctx.lineWidth = outline / this.k;
+      ctx.lineWidth = (outline * 2) / this.k;
       const chars = this.glyphs.chars ?? [{ ch: this.glyphs.text, x: 0 }];
       for (const g of chars) ctx.strokeText(g.ch, g.x, 0);
+      // The font's 5, 6, 8 and 9 are made of overlapping shapes: their inside goes out.
+      ctx.globalCompositeOperation = 'destination-out';
+      for (const g of chars) ctx.fillText(g.ch, g.x, 0);
     } else if (this.glyphs.chars) for (const g of this.glyphs.chars) ctx.fillText(g.ch, g.x, 0);
     else ctx.fillText(this.glyphs.text, 0, 0);
     ctx.restore();

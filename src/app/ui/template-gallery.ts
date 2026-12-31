@@ -55,7 +55,7 @@ import { TemplateOption } from './template-option';
           </button>
         </div>
         <div class="min-h-0 overflow-y-auto overscroll-contain scroll-area px-xl pt-xs pb-xl">
-          <!-- Drawn only while open: twelve more canvases are not needed the rest of the time. -->
+          <!-- Drawn only while open: their canvases are not needed the rest of the time. -->
           @if (open()) {
             <div role="group" [attr.aria-label]="t.allTemplates" class="gallery-grid grid">
               @for (tpl of templates; track tpl.id) {

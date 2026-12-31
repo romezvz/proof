@@ -7,7 +7,7 @@ describe('template catalogue', () => {
     expect(TEMPLATES.map((t) => t.id)).toEqual([
       'headline-pace',
       '01-swiss-wide',
-      'total-block',
+      'speed',
       'o1-day-block',
       'o3-distance-block',
       '04-horizontal-timing-bar',
@@ -15,8 +15,11 @@ describe('template catalogue', () => {
       'stamp',
       'bib',
       'handwritten',
-      'tally',
+      'track',
       'editorial',
+      'plates',
+      'split',
+      'bend',
     ]);
   });
 

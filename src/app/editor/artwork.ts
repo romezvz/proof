@@ -31,7 +31,7 @@ export interface TemplateInfo {
 export const TEMPLATES: TemplateInfo[] = [
   { id: 'headline-pace' },
   { id: '01-swiss-wide' },
-  { id: 'total-block', without: ['day'] },
+  { id: 'speed' },
   { id: 'o1-day-block' },
   { id: 'o3-distance-block', without: ['day'] },
   { id: '04-horizontal-timing-bar', without: ['day'] },
@@ -39,8 +39,11 @@ export const TEMPLATES: TemplateInfo[] = [
   { id: 'stamp' },
   { id: 'bib' },
   { id: 'handwritten' },
-  { id: 'tally', without: ['time', 'pace'] },
+  { id: 'track' },
   { id: 'editorial' },
+  { id: 'plates' },
+  { id: 'split' },
+  { id: 'bend' },
 ];
 
 /** The app opens on the first of the list (Jose, 2026-12-27). */
@@ -84,10 +87,15 @@ export const ART_FONTS = [
 ];
 
 const HAND = '400 16px "Reenie Beanie"';
+const HEAVY = '900 16px "Anybody Heavy"';
 /** Faces only some templates use: loaded when one of them is drawn. */
 const EXTRA_FONTS: Partial<Record<TemplateId, string[]>> = {
   handwritten: [HAND],
-  tally: [HAND],
+  speed: [HEAVY],
+  track: [HEAVY],
+  plates: [HEAVY],
+  split: [HEAVY],
+  bend: [HEAVY],
   editorial: ['400 16px "Instrument Serif"', 'italic 400 16px "Instrument Serif"'],
 };
 

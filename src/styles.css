@@ -320,7 +320,7 @@
 
   /*
    * All the templates (ui/template-gallery.ts): a sheet from the bottom on phones, a centred window
-   * from 768 px. Three columns, four from 768 px.
+   * from 768 px. Three columns, five from 768 px.
    */
   .gallery-dialog {
     @apply m-0 max-w-none border-0 bg-transparent p-0;
@@ -366,7 +366,7 @@
   @media (min-width: 768px) {
     .gallery-dialog {
       inset: 0;
-      width: min(calc(100% - 64px), 760px);
+      width: min(calc(100% - 64px), 880px);
       margin: auto;
       height: fit-content;
     }
@@ -377,7 +377,7 @@
       padding-bottom: 0;
     }
     .gallery-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 16px;
     }
     @keyframes gallery-sheet {

@@ -45,6 +45,13 @@
 }
 /* Faces of single templates: loaded only when one of them is drawn. */
 @font-face {
+  font-family: 'Anybody Heavy';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url(/fonts/anybody-heavy-900-latin.woff2) format('woff2');
+}
+@font-face {
   font-family: 'Reenie Beanie';
   font-style: normal;
   font-weight: 400;

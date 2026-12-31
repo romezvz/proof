@@ -15,18 +15,18 @@ PROOF turns the numbers of a run (distance, time, pace) into a typographic desig
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/mobile-template.png" alt="All twelve templates in a window, each one drawn with your own data" width="200">
+  <img src="docs/screenshots/mobile-template.png" alt="All fifteen templates in a window, each one drawn with your own data" width="200">
   <img src="docs/screenshots/mobile-style.png" alt="A stamp template in a custom orange" width="200">
   <img src="docs/screenshots/mobile-dark.png" alt="PROOF editor in the dark theme" width="200">
 </p>
 
 ## Features
 
-- **12 templates**, from wide headlines to handwriting, a stamp or a race bib.
+- **15 templates**, from wide headlines to handwriting, a stamp, a race bib or a running track whose thick lane shows where your last lap ended.
 - **Activity data:** distance (`.` or `,` as decimal separator), and either the time (`mm:ss` or `h:mm:ss`) or the pace (`m:ss`): the other one is worked out. The day can be the weekday or your own text, such as a race name.
 - **Style:** preset colours or any HEX value, and artwork opacity. Day, distance, time and pace can each be hidden.
 - **Export:** a transparent PNG named `proof-YYYY-MM-DD-HHMMSS.png`, downloaded the same way on every device, phones included.
-- **One screen:** the artwork takes it almost whole. Slide it sideways to change its template, or see all twelve at once in a window. Under it, a dock shows the data, the colours and Export at a glance; tap a value to edit or hide it, one at a time. While you type on a phone, only the artwork, the field and the data stay on screen.
+- **One screen:** the artwork takes it almost whole. Slide it sideways to change its template, or see all fifteen at once in a window. Under it, a dock shows the data, the colours and Export at a glance; tap a value to edit or hide it, one at a time. While you type on a phone, only the artwork, the field and the data stay on screen.
 - **Preview:** drawn by the same code as the export, on a dark or light card, whichever contrasts with the artwork.
 - **Light and dark themes** (light by default), and Spanish (the default), English and Catalan.
 - **PWA:** installable (from the footer on phones and tablets, with the steps on iPhone), and works offline after the first visit. The installed app opens with a two-second animation of its own; a tap skips it.

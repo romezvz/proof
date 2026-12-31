@@ -377,7 +377,7 @@ function defaultChrome() {
   await page.click(seeAll);
   await sleep(500);
   const ids = await page.$$eval('dialog[open] [data-template]', (b) => b.map((x) => x.dataset.template));
-  check('12 templates', ids.length === 12, String(ids.length));
+  check('15 templates', ids.length === 15, String(ids.length));
   check('no template names on screen, only for screen readers', await page.$$eval('dialog[open] [data-template]', (b) => b.every((x) => !x.textContent.trim() && x.getAttribute('aria-label'))));
   check('the window opens on the current template', await page.$eval('dialog[open] [aria-pressed="true"]', (b, id) => b === document.activeElement && b.dataset.template === id, await current()));
   await page.keyboard.press('Escape');
@@ -428,7 +428,7 @@ function defaultChrome() {
   await arrows[0].click();
   await sleep(600);
   boxes.push(await cardBox());
-  check('the row has no ends: before the first comes the last', (await current()) === ids[11], await current());
+  check('the row has no ends: before the first comes the last', (await current()) === ids[14], await current());
   await choose(ids[6]);
   boxes.push(await cardBox());
   check('a template chosen in the window comes to the middle', (await current()) === ids[6] && !(await page.$('dialog[open]')));
