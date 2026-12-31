@@ -1,7 +1,6 @@
 import {
   Component,
   ElementRef,
-  afterNextRender,
   computed,
   effect,
   inject,
@@ -13,6 +12,7 @@ import { LanguageService } from '../core/language.service';
 import { TEMPLATES } from '../editor/artwork';
 import { EditorStore } from '../editor/editor.store';
 import { ArtworkCanvas } from './artwork-canvas';
+import { neighbours } from './neighbours';
 import { TemplateGallery } from './template-gallery';
 
 const COUNT = TEMPLATES.length;
@@ -143,16 +143,19 @@ export class TemplateCarousel {
   protected readonly dragging = signal(false);
   /** A far template (chosen in the window) comes in at once: the row does not run past the others. */
   protected readonly jumping = signal(false);
-  /** The neighbours are drawn after the first paint. */
-  private readonly neighbours = signal(0);
+  private readonly neighbours = neighbours(
+    () => this.view().nativeElement,
+    '.is-current',
+    '--slide-gap',
+  );
 
   protected readonly slides = computed(() => {
     const at = this.at();
-    const reach = this.neighbours();
+    const side = this.neighbours();
     // Always the opposite of the one in the middle, so that it stands out (Jose, 2026-12-31).
     const tone = this.store.onDark() ? '#171717' : '#F1F3F5';
-    return Array.from({ length: reach * 2 + 1 }, (_, i) => {
-      const index = at - reach + i;
+    return Array.from({ length: side * 2 + 1 }, (_, i) => {
+      const index = at - side + i;
       const template = TEMPLATES[wrap(index)].id;
       const current = index === at;
       // The current one takes everything from the editor, opacity included.
@@ -171,11 +174,6 @@ export class TemplateCarousel {
   private wheelUntil = 0;
 
   constructor() {
-    afterNextRender(() => {
-      const idle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 120));
-      // From 700 px the cards are squares: more of them fit at each side.
-      idle(() => this.neighbours.set(window.innerWidth < 700 ? 2 : 3));
-    });
     // A template chosen in the window: the row goes to it by the shortest way.
     effect(() => {
       const chosen = TEMPLATES.findIndex((t) => t.id === this.store.template());

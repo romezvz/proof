@@ -443,6 +443,21 @@ function defaultChrome() {
   await page.mouse.click(382, 200);
   await sleep(600);
   check('dragging and clicking a neighbour change the template', draggedTo === ids[7] && (await current()) === ids[8], draggedTo + ' ' + (await current()));
+  // The neighbours reach both edges at any size, also when the window changes with the page open.
+  const usualSize = page.viewport();
+  const empty = [];
+  for (const [width, height] of [[600, 900], [1440, 780], [1920, 600], [1440, 520], [2560, 1300], [844, 390]]) {
+    await page.setViewport({ width, height });
+    await sleep(700);
+    const space = await page.$$eval('.carousel-slide', (all) => {
+      const boxes = all.map((e) => e.getBoundingClientRect());
+      return Math.max(Math.min(...boxes.map((r) => r.left)), innerWidth - Math.max(...boxes.map((r) => r.right)));
+    });
+    if (space > 0) empty.push(`${width}×${height}: ${space}`);
+  }
+  await page.setViewport(usualSize);
+  await sleep(500);
+  check('the neighbours reach both edges at any size', empty.length === 0, empty.join(', '));
   await page.mouse.wheel({ deltaX: 60 });
   await sleep(600);
   check('a sideways trackpad swipe changes the template', (await current()) === ids[9], await current());

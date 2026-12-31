@@ -1,11 +1,21 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { WEEKDAYS } from '../core/i18n';
 import { LanguageService } from '../core/language.service';
 import { ThemeService } from '../core/theme.service';
 import { artDistance, formatDuration, localizeDistance, paceSeconds } from '../editor/activity';
 import { ArtModel, TemplateId, loadArtFonts } from '../editor/artwork';
 import { ArtworkCanvas } from '../ui/artwork-canvas';
+import { neighbours } from '../ui/neighbours';
 import { Preferences } from '../ui/preferences';
 import { Wordmark } from '../ui/wordmark';
 
@@ -30,7 +40,7 @@ const RUNS: readonly Run[] = [
   { template: 'bib', distance: 42.2, seconds: 13500 },
 ];
 
-/** Tiles drawn at each side of the current one: enough for a 3000 px screen while the strip moves. */
+/** Tiles at each side of the current one, at least: there from the first paint, still without artwork. */
 const SIDE = 4;
 /** Rhythm of the sentence, in ms. */
 const TYPE = 48;
@@ -75,7 +85,13 @@ const runAt = (index: number) => ((index % RUNS.length) + RUNS.length) % RUNS.le
           [textContent]="sentence()"
         ></p>
 
-        <div class="landing-strip" role="img" [attr.aria-label]="l.showcase" [attr.data-at]="at()">
+        <div
+          #strip
+          class="landing-strip"
+          role="img"
+          [attr.aria-label]="l.showcase"
+          [attr.data-at]="at()"
+        >
           <div class="landing-track" [style.--at]="at()">
             @for (tile of tiles(); track tile.index) {
               <div
@@ -87,13 +103,15 @@ const runAt = (index: number) => ((index % RUNS.length) + RUNS.length) % RUNS.le
                 "
                 [style.--index]="tile.index"
               >
-                <app-artwork-canvas
-                  aria-hidden="true"
-                  class="absolute inset-0"
-                  [model]="tile.model"
-                  [color]="tile.color"
-                  [fit]="true"
-                />
+                @if (tile.drawn) {
+                  <app-artwork-canvas
+                    aria-hidden="true"
+                    class="absolute inset-0"
+                    [model]="tile.model"
+                    [color]="tile.color"
+                    [fit]="true"
+                  />
+                }
               </div>
             }
           </div>
@@ -186,6 +204,13 @@ export class Landing {
   private readonly theme = inject(ThemeService);
   private readonly document = inject(DOCUMENT);
 
+  private readonly strip = viewChild.required<ElementRef<HTMLElement>>('strip');
+  private readonly neighbours = neighbours(
+    () => this.strip().nativeElement,
+    '.is-current',
+    '--tile-gap',
+  );
+
   protected readonly playing = signal(true);
   /** Tile in the middle. It only grows; the runs repeat. */
   protected readonly at = signal(0);
@@ -245,13 +270,16 @@ export class Landing {
   protected readonly tiles = computed(() => {
     const at = this.at();
     const dark = this.theme.dark();
-    return Array.from({ length: SIDE * 2 + 1 }, (_, i) => {
-      const index = at - SIDE + i;
+    const drawn = this.neighbours();
+    const side = Math.max(SIDE, drawn);
+    return Array.from({ length: side * 2 + 1 }, (_, i) => {
+      const index = at - side + i;
       const current = index === at;
       const said = index < at || this.calm ? 3 : current ? this.said() : 1;
       return {
         index,
         current,
+        drawn: Math.abs(index - at) <= drawn,
         model: this.models()[runAt(index)][said - 1],
         // Always the opposite of its tile (the tones of the page's own text and buttons).
         color: current ? (dark ? '#171717' : '#FFFFFF') : dark ? '#F1F3F5' : '#171717',

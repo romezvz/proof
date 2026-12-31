@@ -16,7 +16,7 @@ import {
   timeAtPace,
   timeError,
 } from './activity';
-import { ArtModel, DEFAULT_TEMPLATE, TemplateId, templateInfo } from './artwork';
+import { ArtModel, DEFAULT_TEMPLATE, TEMPLATES, TemplateId, templateInfo } from './artwork';
 
 /** Weekday select value for a custom text instead of a weekday (Jose, 2026-12-09). */
 export const CUSTOM_DAY = 7;
@@ -36,7 +36,6 @@ export const PRESETS = [
 
 export type ColorChoice = (typeof PRESETS)[number]['id'] | 'custom';
 
-/** Initial custom tone: the one shown in the Stitch custom colour screen. */
 /** The custom picker starts on white (Jose, 2026-12-09). */
 const DEFAULT_CUSTOM = '#FFFFFF';
 
@@ -171,8 +170,17 @@ export class EditorStore {
 
   readonly art = computed(() => this.artFor(this.template()));
 
+  /** One per template, kept until its data change: only then is it drawn again. */
+  private readonly arts = new Map(
+    TEMPLATES.map(({ id }) => [id, computed(() => this.compose(id))] as const),
+  );
+
   /** The user's artwork in any template (the current one, and the thumbnails). */
   artFor(template: TemplateId): ArtModel {
+    return this.arts.get(template)!();
+  }
+
+  private compose(template: TemplateId): ArtModel {
     const lang = this.i18n.lang();
     const vis = this.visible();
     const distance = this.shownDistance();

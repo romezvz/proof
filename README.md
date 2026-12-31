@@ -10,13 +10,13 @@
 PROOF turns the numbers of a run (distance, time, pace) into a typographic design and exports it as a transparent 1080 × 1080 PNG, ready to lay over a photo or a story. It is a free, installable web app: no account, no backend, and your activity never leaves the browser.
 
 <p align="center">
-  <img src="docs/screenshots/desktop.png" alt="PROOF editor on desktop: the artwork beside the Data, Template and Style tabs" width="600">
+  <img src="docs/screenshots/desktop.png" alt="PROOF editor on desktop: the artwork between its neighbouring templates, with the colours, the data and Export below" width="600">
   <img src="docs/screenshots/mobile.png" alt="PROOF editor on a phone" width="173">
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/mobile-template.png" alt="Choosing a template, each one drawn with your own data" width="200">
-  <img src="docs/screenshots/mobile-style.png" alt="Artwork colour and opacity" width="200">
+  <img src="docs/screenshots/mobile-template.png" alt="All twelve templates in a window, each one drawn with your own data" width="200">
+  <img src="docs/screenshots/mobile-style.png" alt="A stamp template in a custom orange" width="200">
   <img src="docs/screenshots/mobile-dark.png" alt="PROOF editor in the dark theme" width="200">
 </p>
 
@@ -88,7 +88,7 @@ src/app/
 │   └── activity.ts       # input validation and formatting
 ├── core/                 # typed EN / ES / CA dictionaries, theme, install
 ├── landing/              # home page at /
-└── ui/                   # header, controls, colour picker, canvas, export bar, footer
+└── ui/                   # header, template carousel and window, dock (data, colours, export), canvas, footer
 public/
 ├── fonts/                # self-hosted Inter, Anybody and Material Symbols
 ├── _headers              # security and caching headers for Cloudflare
@@ -99,7 +99,7 @@ e2e/                      # end-to-end suite (Puppeteer + installed Chrome)
 ## Quality
 
 - **CI:** every push and pull request runs the Prettier check, the strict type check, the unit tests and a production build ([workflow](.github/workflows/ci.yml)).
-- **End-to-end:** 120 checks in a real Chrome, including a real PNG export, validation, the template carousel and window, the editing panel and the phone keyboard, persistence, privacy, the landing, the install action, the opening of the installed app, the 404 page, layouts from 320 to 1920 px, accessible names and focus, and a clean console and network. See [`e2e/`](e2e/).
+- **End-to-end:** 121 checks in a real Chrome, including a real PNG export, validation, the template carousel and window, the editing panel and the phone keyboard, persistence, privacy, the landing, the install action, the opening of the installed app, the 404 page, layouts from 320 to 1920 px, accessible names and focus, and a clean console and network. See [`e2e/`](e2e/).
 - **Security:** a strict Content Security Policy limited to the app's own origin, HSTS, COOP and the usual hardening headers in [`public/_headers`](public/_headers). No runtime dependencies beyond Angular.
 - **Dependencies:** Dependabot opens grouped monthly updates.
 

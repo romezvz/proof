@@ -164,7 +164,7 @@ const PANEL = 400;
       </section>
     }
     <div class="dock-rows">
-      <div class="dock-group dock-chips">
+      <div class="dock-chips">
         @for (id of metrics; track id) {
           <button
             type="button"
@@ -173,7 +173,7 @@ const PANEL = 400;
             [attr.aria-expanded]="open() === id"
             (mousedown)="$event.preventDefault()"
             (click)="open() === id ? close(true) : show(id)"
-            class="dock-cell dock-chip focus-ring"
+            class="dock-chip focus-ring"
             [class.is-off]="!shows(id)"
             [class.is-wrong]="wrong(id)"
           >

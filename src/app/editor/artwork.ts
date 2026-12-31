@@ -137,15 +137,20 @@ export function drawArtwork(
   ctx.restore();
 }
 
+/** Canvas where the ink is measured, always the same one. */
+let probe: CanvasRenderingContext2D | null = null;
+
 /** Where the ink of the artwork is, as fractions of its square; null when nothing is drawn. */
 export function inkBox(model: ArtModel): { x: number; y: number; w: number; h: number } | null {
   const size = 270;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return null;
-  drawArtwork(ctx, size, model, '#000', 1);
-  const { data } = ctx.getImageData(0, 0, size, size);
+  if (!probe) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    probe = canvas.getContext('2d', { willReadFrequently: true });
+  }
+  if (!probe) return null;
+  drawArtwork(probe, size, model, '#000', 1);
+  const { data } = probe.getImageData(0, 0, size, size);
   let [left, top, right, bottom] = [size, size, -1, -1];
   for (let i = 3; i < data.length; i += 4) {
     if (data[i] < 16) continue;
