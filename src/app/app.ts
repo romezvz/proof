@@ -19,6 +19,8 @@ import { TemplateCarousel } from './ui/template-carousel';
   host: {
     class: 'h-[100dvh] flex flex-col overflow-hidden bg-light-surface dark:bg-dark-surface',
     '[class.is-typing]': 'typing() !== null',
+    // Small phones: the field goes in one line and the header leaves.
+    '[class.is-tight]': '(typing() ?? 999) < 420',
     '[style.height.px]': 'typing()',
   },
   template: `

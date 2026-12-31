@@ -82,8 +82,8 @@ const runAt = (index: number) => ((index % RUNS.length) + RUNS.length) % RUNS.le
                 class="landing-tile"
                 [class]="
                   tile.current
-                    ? 'is-current bg-light-primary dark:bg-dark-primary'
-                    : 'bg-light-surface-secondary dark:bg-dark-surface-secondary'
+                    ? 'is-current bg-card-dark dark:bg-card-light'
+                    : 'bg-card-light dark:bg-card-raised'
                 "
                 [style.--index]="tile.index"
               >
@@ -252,7 +252,7 @@ export class Landing {
         current,
         model: this.models()[runAt(index)][said - 1],
         // Always the opposite of its tile (the tones of the page's own text and buttons).
-        color: current ? (dark ? '#171717' : '#FFFFFF') : dark ? '#E8E5DC' : '#171717',
+        color: current ? (dark ? '#171717' : '#FFFFFF') : dark ? '#F1F3F5' : '#171717',
       };
     });
   });

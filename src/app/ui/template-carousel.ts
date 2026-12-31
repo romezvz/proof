@@ -10,7 +10,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { LanguageService } from '../core/language.service';
-import { ThemeService } from '../core/theme.service';
 import { TEMPLATES } from '../editor/artwork';
 import { EditorStore } from '../editor/editor.store';
 import { ArtworkCanvas } from './artwork-canvas';
@@ -53,9 +52,11 @@ const DRAG_FROM = 6;
             [class]="
               slide.current
                 ? store.onDark()
-                  ? 'is-current bg-light-on-surface dark:bg-dark-surface-secondary'
-                  : 'is-current bg-off-white dark:bg-bone'
-                : 'bg-light-surface-secondary dark:bg-dark-surface-secondary'
+                  ? 'is-current bg-card-dark dark:bg-card-raised'
+                  : 'is-current bg-card-light'
+                : store.onDark()
+                  ? 'bg-card-light'
+                  : 'bg-card-dark dark:bg-card-raised'
             "
             [style.--index]="slide.index"
             [attr.data-slide]="slide.template"
@@ -131,7 +132,6 @@ const DRAG_FROM = 6;
 export class TemplateCarousel {
   protected readonly store = inject(EditorStore);
   protected readonly i18n = inject(LanguageService);
-  private readonly theme = inject(ThemeService);
   private readonly view = viewChild.required<ElementRef<HTMLElement>>('view');
 
   protected readonly count = COUNT;
@@ -149,7 +149,8 @@ export class TemplateCarousel {
   protected readonly slides = computed(() => {
     const at = this.at();
     const reach = this.neighbours();
-    const tone = this.theme.dark() ? '#E8E5DC' : '#171717';
+    // Always the opposite of the one in the middle, so that it stands out (Jose, 2026-12-31).
+    const tone = this.store.onDark() ? '#171717' : '#F1F3F5';
     return Array.from({ length: reach * 2 + 1 }, (_, i) => {
       const index = at - reach + i;
       const template = TEMPLATES[wrap(index)].id;

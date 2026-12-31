@@ -1,33 +1,44 @@
-import { Component, ElementRef, computed, inject } from '@angular/core';
+import { Component, ElementRef, inject } from '@angular/core';
 import { LanguageService } from '../core/language.service';
-import { ColorChoice, EditorStore, PRESETS } from '../editor/editor.store';
+import { EditorStore, PRESETS } from '../editor/editor.store';
 
-/** The artwork's colours, always in sight: the presets and, once chosen, the custom one. */
+/** The artwork's colours, always in sight. The custom one has its own button in the dock. */
 @Component({
   selector: 'app-color-row',
-  host: { class: 'block' },
+  host: { class: 'contents' },
   template: `
     @let t = i18n.t();
     <div
       role="radiogroup"
       [attr.aria-label]="t.artworkColor"
-      class="flex"
+      class="contents"
       (keydown)="onKey($event)"
     >
-      @for (choice of choices(); track choice.id) {
+      @for (choice of presets; track choice.id; let first = $first) {
         @let active = store.colorChoice() === choice.id;
-        @let name = choice.id === 'custom' ? t.customColor : t[choice.id];
+        @let name = t[choice.id];
         <button
           type="button"
           role="radio"
           [attr.aria-checked]="active"
-          [tabIndex]="active ? 0 : -1"
+          [tabIndex]="active || (first && store.colorChoice() === 'custom') ? 0 : -1"
           [attr.aria-label]="name"
           [title]="name"
           (click)="store.colorChoice.set(choice.id)"
           class="press color-dot focus-ring"
         >
-          <span [style.background-color]="choice.hex"></span>
+          <span [style.background-color]="choice.hex">
+            @if (active) {
+              <svg
+                class="color-check"
+                [class.is-dark]="store.onDark()"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path d="m6 12.5 4 4 8-9" />
+              </svg>
+            }
+          </span>
         </button>
       }
     </div>
@@ -36,18 +47,18 @@ import { ColorChoice, EditorStore, PRESETS } from '../editor/editor.store';
 export class ColorRow {
   protected readonly store = inject(EditorStore);
   protected readonly i18n = inject(LanguageService);
-  protected readonly choices = computed((): { id: ColorChoice; hex: string }[] =>
-    this.store.hasCustom()
-      ? [...PRESETS, { id: 'custom', hex: this.store.customColor() }]
-      : [...PRESETS],
-  );
+  protected readonly presets = PRESETS;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Radio group keys: arrows, Home and End choose and move the focus. */
   protected onKey(event: KeyboardEvent): void {
     if ((event.target as HTMLElement).role !== 'radio') return;
-    const choices = this.choices().map((c) => c.id);
-    const at = choices.indexOf(this.store.colorChoice());
+    const choices = PRESETS.map((c) => c.id);
+    // With the custom one chosen, the focus waits on the first.
+    const at = Math.max(
+      0,
+      choices.findIndex((id) => id === this.store.colorChoice()),
+    );
     const moves: Record<string, number> = {
       ArrowRight: at + 1,
       ArrowDown: at + 1,

@@ -25,7 +25,7 @@ export class TemplateThumb {
   readonly template = input.required<TemplateId>();
   readonly active = input(false);
   protected readonly color = computed(() =>
-    this.active() ? this.store.color() : this.theme.dark() ? '#E8E5DC' : '#171717',
+    this.active() ? this.store.color() : this.theme.dark() ? '#F1F3F5' : '#171717',
   );
   protected readonly model = computed(() => this.store.artFor(this.template()));
 }

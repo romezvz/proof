@@ -6,8 +6,10 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        bone: '#E8E5DC',
-        'off-white': '#F0EFE9',
+        // The cards behind the artwork, in a cold grey (Jose, 2026-12-31).
+        'card-light': '#F1F3F5',
+        'card-dark': '#1A1C1F',
+        'card-raised': '#24272B',
         ash: '#D4D4D4',
         silver: '#BEBFBD',
         'light-surface': '#FFFFFF',
@@ -26,7 +28,7 @@ module.exports = {
         'dark-divider': '#353535',
         'dark-on-surface': '#F5F5F5',
         'dark-text-secondary': '#A3A3A3',
-        'dark-primary': '#E8E5DC',
+        'dark-primary': '#F1F3F5',
         'dark-on-primary': '#171717',
         'dark-error': '#FF897D',
         'dark-on-error': '#410002',

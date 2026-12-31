@@ -168,7 +168,7 @@ function defaultChrome() {
   // One panel at a time, with the same rules as the windows.
   await closePanel();
   await open('distance');
-  const chosen = await page.$eval('#distance-field', (e) => e === document.activeElement && e.selectionEnd - e.selectionStart === e.value.length);
+  const chosen = await page.$eval('#distance-field', (e) => e === document.activeElement && e.selectionStart === e.value.length && e.selectionEnd === e.value.length);
   await page.keyboard.type('12.5');
   await page.keyboard.press('Enter');
   await sleep(100);
@@ -180,6 +180,27 @@ function defaultChrome() {
   await page.keyboard.press('Enter');
   await sleep(150);
   check('Enter goes from the distance to the time and then closes', chosen && next && !(await panel()) && (await value(km)) === '12.50' && (await value(time)) === '48:30' && (await page.evaluate(() => document.activeElement.dataset.panel)) === 'time', (await value(km)) + ' ' + (await value(time)));
+  // Opened with nothing selected: a first digit starts again, and deleting corrects.
+  const grey = () => page.$eval('.dock-value', (e) => e.classList.contains('is-fresh'));
+  await open('time');
+  const waiting = await grey();
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('5');
+  const corrected = await page.$eval('#time-field', (e) => e.value);
+  await closePanel();
+  await open('time');
+  await page.keyboard.press('ArrowLeft');
+  await sleep(60);
+  const correcting = !(await grey());
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('2');
+  const inside = await page.$eval('#time-field', (e) => e.value);
+  await closePanel();
+  await open('time');
+  await page.keyboard.type('4830');
+  const again = await page.$eval('#time-field', (e) => e.value);
+  await closePanel();
+  check('a field opens unselected and in grey: typing replaces its value and deleting corrects it', chosen && waiting && correcting && corrected === '48:35' && inside === '48:25' && again === '48:30', [corrected, inside, again].join(' '));
   check('moving to the next value keeps the last one on the artwork while it is typed', lasting);
   const closes = [];
   for (const way of [() => page.keyboard.press('Escape'), () => page.click('#editor-panel button:not([role])'), () => page.mouse.click(195, 200), () => page.click('[data-panel="pace"]')]) {
@@ -213,7 +234,7 @@ function defaultChrome() {
   await keys('distance', ['1', '0', '5', '0', 'Backspace', '5']);
   await keys('distance', ['4', '2', '1', '9', '5']);
   await keys('distance', ['1', '0', '0', '.']);
-  check('the distance gets its decimals, and a point typed by hand rules', masks.join(' ') === '|0.00 km 1|.00 km 10|.00 km 1.05|km 10.50|km 10.5|0 km 10.55|km |0.00 km 4|.00 km 42|.00 km 4.21|km 42.19|km 42.195|km |0.00 km 1|.00 km 10|.00 km 1.00|km 100.|00 km', masks.join(' '));
+  check('the distance gets its decimals, and a point typed by hand rules', masks.join(' ') === '|0.00km 1|.00km 10|.00km 1.05|km 10.50|km 10.5|0km 10.55|km |0.00km 4|.00km 42|.00km 4.21|km 42.19|km 42.195|km |0.00km 1|.00km 10|.00km 1.00|km 100.|00km', masks.join(' '));
   await retype(time, '9999');
   await closePanel();
   check('a wrong value left behind stays marked, and blocks the export', (await page.$eval('[data-panel="time"]', (b) => b.classList.contains('is-wrong'))) && (await page.$eval('app-export-bar > button', (b) => b.disabled)));
@@ -313,7 +334,7 @@ function defaultChrome() {
     await sleep(400);
     const level = await phone.evaluate(() => {
       const r = document.createRange();
-      r.selectNodeContents(document.querySelector('.dock-rest').lastChild.previousSibling);
+      r.selectNodeContents(document.querySelector('.dock-rest i'));
       const rest = r.getBoundingClientRect();
       const input = document.querySelector('.dock-value').getBoundingClientRect();
       return Math.abs(rest.top + rest.height / 2 - (input.top + input.height / 2));
@@ -436,12 +457,30 @@ function defaultChrome() {
   await sleep(200);
   check('preset selects', (await radios[2].evaluate((r) => r.getAttribute('aria-checked'))) === 'true');
   check('dark artwork gets a light card', (await card()) !== darkCard);
+  // The cards at the sides, always the opposite of the one in the middle: any theme, any colour.
+  const opposite = [];
+  for (const dark of [false, true]) {
+    await page.evaluate((d) => document.documentElement.classList.toggle('dark', d), dark);
+    for (const radio of [radios[0], radios[2]]) {
+      await radio.click();
+      await sleep(300);
+      opposite.push(await page.evaluate(() => {
+        const light = (e) => +getComputedStyle(e).backgroundColor.match(/\d+/)[0] > 128;
+        const middle = light(document.querySelector('.carousel-slide.is-current'));
+        const sides = [...document.querySelectorAll('.carousel-slide:not(.is-current)')];
+        return sides.length > 1 && sides.every((e) => light(e) !== middle);
+      }));
+    }
+  }
+  await page.evaluate(() => document.documentElement.classList.remove('dark'));
+  check('the cards at the sides are the opposite of the middle one, in both themes', opposite.every(Boolean), opposite.join());
   await page.keyboard.press('ArrowRight');
   await sleep(200);
   check('arrow keys move between colours', await radios[3].evaluate((r) => r.getAttribute('aria-checked') === 'true' && r === document.activeElement));
   const anyColour = '.dock-tone';
-  const wheel = () => page.$eval('.color-any', (e) => getComputedStyle(e).backgroundImage);
-  const wheelBefore = await wheel();
+  // Whether it is the chosen one, and the colour in its middle.
+  const tone = () => page.$eval(anyColour, (b) => b.getAttribute('aria-pressed') + ' ' + (b.querySelector('i') ? getComputedStyle(b.querySelector('i')).backgroundColor : 'none'));
+  const toneBefore = await tone();
   await page.click(anyColour);
   await sleep(300);
   const startsFrom = await page.$eval('input[maxlength="7"]', (e) => e.value);
@@ -481,16 +520,17 @@ function defaultChrome() {
   await sleep(300);
   const pickerGone = !(await pickerShown());
   radios = await page.$$('[role="radiogroup"] [role="radio"]');
+  const toneChosen = await tone();
   await radios[0].click();
-  await radios[4].click();
   await sleep(150);
-  check('the chosen colour has its own circle, and the button stays as it was', radios.length === 5 && !(await pickerShown()) && (await radios[4].evaluate((r) => r.getAttribute('aria-checked') === 'true' && getComputedStyle(r.firstElementChild).backgroundColor)) === 'rgb(224, 90, 43)' && (await wheel()) === wheelBefore);
+  const orange = 'rgb(224, 90, 43)';
+  check('the wheel shows the chosen colour in its middle and keeps it for later', radios.length === 4 && toneBefore === 'false none' && toneChosen === `true ${orange}` && (await tone()) === `false ${orange}`, [toneBefore, toneChosen, await tone()].join(' | '));
   await page.click(anyColour);
   await sleep(300);
   const keptHex = await page.$eval('input[maxlength="7"]', (e) => e.value);
   await page.click('app-color-dialog dialog[open] button');
   await sleep(300);
-  check('a click outside, or its button, closes the picker and keeps the colour', pickerGone && !(await pickerShown()) && keptHex === '#E05A2B' && (await radios[4].evaluate((r) => r.getAttribute('aria-checked') === 'true')) && (await page.$eval(anyColour, (b) => b === document.activeElement)), keptHex);
+  check('a click outside, or its button, closes the picker and keeps the colour', pickerGone && !(await pickerShown()) && keptHex === '#E05A2B' && (await tone()) === `true ${orange}` && (await page.$eval(anyColour, (b) => b === document.activeElement)), keptHex);
   const range = '#opacity-slider';
   await open('opacity');
   await page.$eval(range, (r) => { r.value = '0'; r.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -501,7 +541,7 @@ function defaultChrome() {
   await sleep(200);
 
   // 6. One screen
-  check('only the templates and the colour open a window', (await page.$$eval('main [aria-haspopup="dialog"]', (all) => all.map((b) => b.getAttribute('aria-label') || b.textContent.trim()))).join() === 'See all,Custom color');
+  check('only the templates and the colour open a window', (await page.$$eval('main [aria-haspopup="dialog"]', (all) => all.map((b) => b.getAttribute('aria-label') || b.textContent.trim()))).join() === 'See all,Custom color: #E05A2B');
   check('the hint says what is exported', (await text('app-export-bar [role="status"]')) === 'Transparent PNG · 1080 × 1080');
 
   // 7. Export a real PNG
@@ -572,11 +612,17 @@ function defaultChrome() {
   for (const lang of ['en', 'es', 'ca']) {
     await page.evaluate((l) => localStorage.setItem('proof-lang', l), lang);
     await go();
+    // The longest values, whatever today is: a half marathon, over an hour, on a Wednesday.
+    await setInput('distance', '21.0975');
+    await setInput('time', '1:55:30');
+    await open('weekday');
+    await page.click('.dock-day:nth-child(3)');
+    await closePanel();
     for (const [width, height] of [[1920, 1063], [1440, 900], [1280, 720], [1024, 700], [820, 1180], [768, 1024], [700, 900], [844, 390], [390, 844], [360, 640], [320, 568]]) {
       await page.setViewport({ width, height });
       await sleep(200);
-      // With the custom colour chosen: one more circle.
-      if (!(await page.$('app-color-row .color-dot:nth-child(5)'))) {
+      // With the custom colour chosen.
+      if (!(await page.$('.dock-tone[aria-pressed="true"]'))) {
         await page.click('.dock-tone');
         await page.waitForSelector('input[maxlength="7"]');
         await page.$eval('input[maxlength="7"]', (e) => { e.value = '#E05A2B'; e.dispatchEvent(new Event('input', { bubbles: true })); });

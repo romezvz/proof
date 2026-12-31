@@ -26,6 +26,7 @@ const PANEL = 400;
     class: 'dock',
     '(document:keydown.escape)': 'escape()',
     '(document:pointerdown)': 'pressed($event)',
+    '(document:selectionchange)': 'caret()',
   },
   template: `
     @let t = i18n.t();
@@ -38,7 +39,9 @@ const PANEL = 400;
         [style.--left.px]="left()"
       >
         <div class="flex items-center gap-xs">
-          <span class="dock-name field-label flex-1" aria-hidden="true">{{ name(id) }}</span>
+          <span class="dock-name field-label flex-1" aria-hidden="true">{{
+            id === 'opacity' ? name(id) : tag(id)
+          }}</span>
           @if (id === 'opacity') {
             <span
               class="font-label text-label-md font-semibold tabular-nums text-light-on-surface dark:text-dark-on-surface"
@@ -114,16 +117,16 @@ const PANEL = 400;
               [value]="store.customDayText()"
               (input)="ownDay($event)"
               (keydown.enter)="$event.preventDefault(); close(true)"
-              class="field min-h-[44px] w-full px-md mt-sm"
+              class="field min-h-[44px] w-full px-md mt-sm text-center"
             />
           } @else {
             <!-- What is still to be typed shows in grey, with its colons, and the unit after it. -->
             <label class="dock-mask">
               <span aria-hidden="true">{{ ahead(id) }}</span>
-              <span class="dock-typed">
+              <span class="dock-typed" [class.at-end]="atEnd()">
                 <span aria-hidden="true" class="dock-rest"
                   ><i>{{ text(id) }}</i
-                  >{{ rest(id) }} <small>{{ unit(id) }}</small></span
+                  >{{ rest(id) }}<small>{{ unit(id) }}</small></span
                 >
                 <input
                   [id]="id + '-field'"
@@ -135,6 +138,8 @@ const PANEL = 400;
                   (input)="typed(id, $event)"
                   (focus)="store.editing.set(id)"
                   (blur)="touch(id)"
+                  (keyup)="caret()"
+                  (click)="caret()"
                   (keydown.enter)="
                     $event.preventDefault(); id === 'distance' ? show('time') : close(true)
                   "
@@ -142,6 +147,7 @@ const PANEL = 400;
                   [attr.aria-invalid]="!!error(id)"
                   [attr.aria-describedby]="error(id) ? id + '-error' : null"
                   class="dock-value"
+                  [class.is-fresh]="fresh()"
                 />
               </span>
             </label>
@@ -149,7 +155,7 @@ const PANEL = 400;
               <span
                 [id]="id + '-error'"
                 role="alert"
-                class="font-label text-label-sm text-light-error dark:text-dark-error"
+                class="block text-center font-label text-label-sm text-light-error dark:text-dark-error"
                 >{{ message }}</span
               >
             }
@@ -185,20 +191,35 @@ const PANEL = 400;
       </div>
       <div class="dock-under">
         <div class="dock-look">
-          <div class="flex">
+          <div class="dock-colors">
             <app-color-row />
             <button
               #colorButton
               type="button"
               aria-haspopup="dialog"
-              [attr.aria-label]="t.customColor"
+              [attr.aria-pressed]="store.colorChoice() === 'custom'"
+              [attr.aria-label]="
+                t.customColor + (store.hasCustom() ? ': ' + store.customColor() : '')
+              "
               [title]="t.customColor"
               (click)="store.startCustom(); colorDialog.show(colorButton)"
               class="press color-dot dock-tone focus-ring"
             >
-              <span class="color-any"
-                ><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="pencil" /></svg
-              ></span>
+              <span class="color-any">
+                @if (store.hasCustom()) {
+                  <i [style.background-color]="store.customColor()"></i>
+                }
+                @if (store.colorChoice() === 'custom') {
+                  <svg
+                    class="color-check"
+                    [class.is-dark]="store.onDark()"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 12.5 4 4 8-9" />
+                  </svg>
+                }
+              </span>
             </button>
           </div>
           <button
@@ -293,10 +314,36 @@ export class EditorDock {
   /** Fields where the separator was typed by hand (120:00, 100,): they stay as written. */
   private readonly own: Partial<Record<Field, boolean>> = {};
 
+  /** Just opened, in grey: the first digit takes the place of the whole value. */
+  protected readonly fresh = signal(false);
+  /** The cursor after the last digit, where a thicker one is drawn. */
+  protected readonly atEnd = signal(true);
+
+  /** Moving the cursor among the digits is correcting them: the value is no longer to be replaced. */
+  protected caret(): void {
+    const field = this.host.nativeElement.querySelector<HTMLInputElement>('.dock-value');
+    if (!field || field !== document.activeElement) return;
+    const end = field.value.length;
+    this.atEnd.set(field.selectionStart === end && field.selectionEnd === end);
+    if (!this.atEnd()) this.fresh.set(false);
+  }
+
   /** Digits get their colons, or their decimal separator, as they are typed, wherever the cursor is. */
   protected typed(id: Field, event: Event): void {
     const field = event.target as HTMLInputElement;
     const { data, inputType, isComposing } = event as InputEvent;
+    // The first thing typed after the old value takes its place; anywhere else, it corrects it.
+    const old = this.text(id);
+    const added = field.value.slice(old.length);
+    if (
+      this.fresh() &&
+      inputType?.startsWith('insert') &&
+      field.value.startsWith(old) &&
+      field.selectionStart === field.value.length &&
+      /\d/.test(added)
+    )
+      field.value = added;
+    this.fresh.set(false);
     const byHand = !!inputType && inputType !== 'insertFromPaste' && !isComposing;
     const separator = id === 'distance' ? /[.,]/ : /:/;
     const separated = separator.test(field.value);
@@ -392,7 +439,10 @@ export class EditorDock {
     this.cdr.detectChanges();
     const field = root.querySelector<HTMLInputElement>('.dock-value, .dock-panel .slider');
     field?.focus({ preventScroll: true });
-    if (field?.type === 'text') field.select();
+    // Not selected (Jose, 2026-12-31): the cursor waits at the end.
+    if (field?.type === 'text') field.setSelectionRange(field.value.length, field.value.length);
+    this.fresh.set(true);
+    this.atEnd.set(true);
     // From one value to the next the field is the same element: it gets no focus event.
     if (id === 'distance' || id === 'time' || id === 'pace') this.store.editing.set(id);
   }

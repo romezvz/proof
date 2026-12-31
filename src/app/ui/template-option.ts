@@ -30,10 +30,8 @@ export class TemplateOption {
   protected readonly active = computed(() => this.store.template() === this.template());
   protected readonly tile = computed(() => {
     if (!this.active())
-      return 'bg-light-surface-secondary dark:bg-dark-surface-secondary hover:bg-light-divider/70 dark:hover:bg-dark-divider/60';
-    const card = this.store.onDark()
-      ? 'bg-light-on-surface dark:bg-dark-surface-secondary'
-      : 'bg-off-white dark:bg-bone';
+      return 'bg-card-light dark:bg-card-raised hover:bg-light-divider/70 dark:hover:bg-dark-divider/60';
+    const card = this.store.onDark() ? 'bg-card-dark dark:bg-card-raised' : 'bg-card-light';
     return 'ring-2 ring-light-primary dark:ring-dark-primary ' + card;
   });
 }
