@@ -126,10 +126,12 @@ const runAt = (index: number) => ((index % RUNS.length) + RUNS.length) % RUNS.le
         aria-labelledby="landing-headline"
         class="shrink-0 pt-[clamp(20px,4dvh,40px)] flex flex-col gap-[clamp(16px,3.6dvh,32px)] md:max-lg:items-center md:max-lg:text-center lg:flex-row lg:items-end lg:justify-between lg:gap-xl"
       >
-        <div class="flex flex-col gap-[clamp(10px,1.9dvh,16px)] lg:max-w-4xl">
+        <div
+          class="flex flex-col gap-[clamp(10px,2.2dvh,20px)] md:gap-[clamp(10px,1.9dvh,16px)] lg:max-w-4xl"
+        >
           <h1
             id="landing-headline"
-            class="m-0 font-extended text-[clamp(21px,6.8vw,30px)] leading-[1.06] tracking-[-0.5px] font-extrabold md:max-lg:text-[40px] lg:text-extended-lg text-balance text-light-on-surface dark:text-dark-primary"
+            class="m-0 font-extended text-[clamp(20px,6.6vw,30px)] leading-[1.2] md:leading-[1.06] md:tracking-[-0.5px] font-extrabold md:max-lg:text-[40px] lg:text-extended-lg text-balance text-light-on-surface dark:text-dark-primary"
           >
             {{ l.headline }}
           </h1>
